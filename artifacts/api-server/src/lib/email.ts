@@ -68,7 +68,7 @@ export async function sendBookingNotification(booking: BookingEmailData): Promis
     booking.customerEmail ? ["E-Mail", booking.customerEmail] : null,
     ["Abholort", booking.pickupLocation],
     ["Ziel", booking.destination],
-    booking.scheduledTime ? ["Wunschzeit", new Date(booking.scheduledTime).toLocaleString("de-DE")] : null,
+    booking.scheduledTime ? ["Abholzeit", new Date(booking.scheduledTime).toLocaleString("de-DE")] : null,
     booking.passengerCount ? ["Personen", String(booking.passengerCount)] : null,
     booking.laterPickup ? ["Spätere Abholung", booking.laterPickup] : null,
     booking.returnPickupTime ? ["Rückfahrt", booking.returnPickupTime] : null,
