@@ -349,7 +349,11 @@ export default function Home() {
     if (!canvas || !phoneViewport || prefersLessMedia()) return;
 
     let heroTargetOpacity = 1;
-    let hasPaintedFrame = false;
+    let paintedIndex = -1;
+    let paintedExact = false;
+    const preview = new Image();
+    preview.decoding = "async";
+    let previewReady = false;
 
     // Hero fades out on its OWN scroll progress - fully decoupled from the
     // story effect so there is zero coupling / silver-bleed risk.
@@ -366,6 +370,8 @@ export default function Home() {
     // stays visible until a decoded frame can actually be painted.
     // Keep two frames ready while idle. Expand on the first scroll gesture.
     const sequence = createFrameSequence(FRAME_COUNT, framePath, {
+      concurrency: 2,
+      windowRadius: 6,
       warmupRadius: 1,
       onReady: () => requestRender(),
     });
@@ -373,7 +379,6 @@ export default function Home() {
 
     let targetProgress = 0;
     let currentProgress = 0;
-    let lastFrame = -1;
     let rafId = 0;
     let lastTimestamp = 0;
     let disposed = false;
@@ -393,35 +398,47 @@ export default function Home() {
       rafId = 0;
       const delta = Math.min((timestamp - lastTimestamp) / 1000 || 1 / 60, 0.05);
       lastTimestamp = timestamp;
-      currentProgress += (targetProgress - currentProgress) * (1 - Math.exp(-8 * delta));
-      // Ist die Ebene ausgeblendet, kostet ein drawImage nur Füllrate ohne
-      // sichtbaren Effekt - dann wird der Frame erst beim Wiedereinblenden gesetzt.
-      if (heroTargetOpacity > 0.01) {
-        const idx = Math.min(
-          FRAME_COUNT - 1,
-          Math.max(0, Math.round(currentProgress * (FRAME_COUNT - 1))),
-        );
-        if (idx !== lastFrame) {
-          const exact = sequence.exact(idx);
-          // Only use a nearby frame before the first paint. Once the hero is
-          // visible, showing asynchronously decoded *older* frames makes the
-          // taxi jump backwards and creates the appearance of stutter.
-          const frame = exact ?? (!hasPaintedFrame ? sequence.nearest(idx) : null);
-          if (frame) {
-            drawCover(canvas, frame);
-            hasPaintedFrame = true;
-            // The next decoded exact frame wakes this renderer via onReady.
-            lastFrame = exact ? idx : -1;
+      const nextProgress = currentProgress + (targetProgress - currentProgress) * (1 - Math.exp(-8 * delta));
+      const idx = Math.round(nextProgress * (FRAME_COUNT - 1));
+      let waitingForFrame = false;
+      if (heroTargetOpacity <= 0.01) {
+        currentProgress = targetProgress;
+      } else if (idx === paintedIndex && paintedExact) {
+        currentProgress = nextProgress;
+      } else {
+        const exact = sequence.exact(idx);
+        if (exact) {
+          drawCover(canvas, exact);
+          paintedIndex = idx;
+          paintedExact = true;
+        } else if (previewReady) {
+          // The 6-column sheet contains frames 7, 10, ... 97. Approach the
+          // target from the displayed side so late arrivals never reverse motion.
+          const slot = idx >= paintedIndex ? Math.floor(idx / 3) : Math.ceil(idx / 3);
+          const fallbackIndex = slot * 3;
+          const forward = paintedIndex < fallbackIndex && fallbackIndex <= idx;
+          const backward = paintedIndex > fallbackIndex && fallbackIndex >= idx;
+          if (forward || backward) {
+            const width = preview.naturalWidth / 6;
+            const height = preview.naturalHeight / 6;
+            drawCover(canvas, preview, { x: slot % 6 * width, y: Math.floor(slot / 6) * height, width, height });
+            paintedIndex = fallbackIndex;
+            paintedExact = false;
           }
+        } else {
+          // Resume from the last visible position when data arrives, even if
+          // the first swipe has already ended.
+          waitingForFrame = true;
         }
+        if (!waitingForFrame) currentProgress = nextProgress;
       }
       if (sharpOverlayRef.current) {
         // Keep the poster until the canvas has a drawable frame.
-        const sharpOpacity = !hasPaintedFrame ? 1 : Math.max(0, 1 - currentProgress * 25);
+        const sharpOpacity = paintedIndex < 0 ? 1 : Math.max(0, 1 - currentProgress * 25);
         sharpOverlayRef.current.style.opacity = String(sharpOpacity);
       }
       if (heroLayer) heroLayer.style.opacity = String(heroTargetOpacity);
-      if (Math.abs(targetProgress - currentProgress) > 0.0001) requestRender();
+      if (!waitingForFrame && Math.abs(targetProgress - currentProgress) > 0.0001) requestRender();
     };
 
     const onScroll = () => {
@@ -433,13 +450,20 @@ export default function Home() {
       requestRender();
     };
 
+    preview.onload = () => {
+      previewReady = true;
+      requestRender();
+    };
+    preview.src = `${import.meta.env.BASE_URL}hero-motion-preview-v1.webp`;
+
     // Begin decoding immediately; keep the existing sharp poster during warmup.
     targetProgress = getProgress();
     heroTargetOpacity = getHeroOpacity();
     currentProgress = targetProgress;
     sequence.start();
     const onResize = () => {
-      lastFrame = -1;
+      paintedIndex = -1;
+      paintedExact = false;
       targetProgress = getProgress();
       heroTargetOpacity = getHeroOpacity();
       requestRender();
@@ -453,6 +477,7 @@ export default function Home() {
 
     return () => {
       disposed = true;
+      preview.onload = null;
       window.removeEventListener("touchmove", sequence.finishWarmup);
       window.removeEventListener("wheel", sequence.finishWarmup);
       window.removeEventListener("scroll", onScroll);
@@ -493,9 +518,6 @@ export default function Home() {
     function requestRender() {
       if (!disposed && !rafId) rafId = requestAnimationFrame(rafLoop);
     }
-    let started = false;
-
-
     const measure = () => {
       const servicesEl = servicesRef.current;
       const s = storySectionRef.current;
@@ -553,35 +575,19 @@ export default function Home() {
 
     const onScroll = () => {
       update();
-      if (animateFrames && window.scrollY > 0 && triggerEl.getBoundingClientRect().top < window.innerHeight * 1.25) sequence.start();
+      if (animateFrames && triggerEl.getBoundingClientRect().top <= window.innerHeight * 0.65) sequence.start();
     };
-    const onResize = () => { lastFrame = -1; update(); };
+    const onResize = () => { lastFrame = -1; onScroll(); };
 
-    const startLoop = () => {
-      if (started) return;
-      started = true;
-      update();
-      currentProgress = targetProgress;
-      window.addEventListener("scroll", onScroll, { passive: true });
-      window.addEventListener("resize", onResize);
-      if (Math.abs(targetProgress - currentProgress) > 0.0001) requestRender();
-    };
-
-    // Start the opacity animation immediately - but defer frame src assignment
-    // until the services section is visible (IntersectionObserver fires).
-    startLoop();
-
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      observer.disconnect();
-      if (animateFrames) sequence.start();
-    }, { rootMargin: '25% 0px' });
-
-    observer.observe(triggerEl);
+    // Keep the first swipe's bandwidth for the hero. Warm the city sequence
+    // as the services section approaches, including on restored scrolls.
+    onScroll();
+    currentProgress = targetProgress;
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize);
 
     return () => {
       disposed = true;
-      observer.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
       if (rafId) cancelAnimationFrame(rafId);

@@ -205,6 +205,15 @@ export function renderRoute(template: string, path: string, indexable: boolean):
 
   if (path === "/") {
     html = html.replace("</head>", `    <link rel="preload" as="image" type="image/avif" href="/hero-sharp-943w.avif" imagesrcset="/hero-sharp-540w.avif 540w, /hero-sharp-824w.avif 824w, /hero-sharp-943w.avif 943w" imagesizes="100vw" media="(max-width: 767px)" fetchpriority="high" />
+    <script>
+      if (matchMedia("(max-width: 767px) and (prefers-reduced-motion: no-preference)").matches && !navigator.connection?.saveData) {
+        const preview = document.createElement("link");
+        preview.rel = "preload";
+        preview.as = "image";
+        preview.href = "/hero-motion-preview-v1.webp";
+        document.head.appendChild(preview);
+      }
+    </script>
     <link rel="preload" as="image" href="/hero-plates-20261026-desktop-poster.webp" media="(min-width: 768px)" fetchpriority="high" />
   </head>`);
   }

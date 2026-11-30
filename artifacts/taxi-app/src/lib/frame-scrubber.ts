@@ -201,6 +201,7 @@ export function createFrameSequence(
 export function drawCover(
   canvas: HTMLCanvasElement,
   source: ImageBitmap | HTMLImageElement,
+  crop?: { x: number; y: number; width: number; height: number },
 ): void {
   const cssWidth = canvas.clientWidth;
   const cssHeight = canvas.clientHeight;
@@ -217,8 +218,8 @@ export function drawCover(
   const context = canvas.getContext("2d", { alpha: false });
   if (!context) return;
 
-  const sourceWidth = "naturalWidth" in source ? source.naturalWidth : source.width;
-  const sourceHeight = "naturalHeight" in source ? source.naturalHeight : source.height;
+  const sourceWidth = crop?.width ?? ("naturalWidth" in source ? source.naturalWidth : source.width);
+  const sourceHeight = crop?.height ?? ("naturalHeight" in source ? source.naturalHeight : source.height);
   if (!sourceWidth || !sourceHeight) return;
 
   const scale = Math.max(targetWidth / sourceWidth, targetHeight / sourceHeight);
@@ -226,6 +227,10 @@ export function drawCover(
   const drawHeight = sourceHeight * scale;
   context.drawImage(
     source,
+    crop?.x ?? 0,
+    crop?.y ?? 0,
+    sourceWidth,
+    sourceHeight,
     (targetWidth - drawWidth) / 2,
     (targetHeight - drawHeight) / 2,
     drawWidth,
