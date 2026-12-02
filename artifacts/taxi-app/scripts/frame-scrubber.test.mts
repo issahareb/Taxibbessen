@@ -63,6 +63,29 @@ test("an early scroll fills the normal window around the requested frame", async
   assert.equal(requests.length, count);
 });
 
+test("the hero prioritizes the current frame after scrolling starts", async () => {
+  requests = [];
+  const sequence = createFrameSequence(91, frame => `/frame-${frame}.jpg`, {
+    concurrency: 2,
+    windowRadius: 6,
+    warmupRadius: 1,
+    prioritizeCurrentAfterWarmup: true,
+  });
+  sequence.start();
+  await settle();
+  assert(requests.every(request => request.priority === "low"));
+  sequence.finishWarmup();
+  sequence.exact(60);
+  await settle();
+  assert.deepEqual(requests.find(request => request.url === "/frame-61.jpg"), {
+    url: "/frame-61.jpg", priority: "high",
+  });
+  assert.deepEqual(requests.find(request => request.url === "/frame-62.jpg"), {
+    url: "/frame-62.jpg", priority: "low",
+  });
+  sequence.destroy();
+});
+
 test("reduced motion still avoids every frame request", async () => {
   requests = [];
   reducedMotion = true;

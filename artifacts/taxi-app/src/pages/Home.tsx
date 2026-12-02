@@ -350,11 +350,6 @@ export default function Home() {
 
     let heroTargetOpacity = 1;
     let paintedIndex = -1;
-    let paintedExact = false;
-    const preview = new Image();
-    preview.decoding = "async";
-    let previewReady = false;
-
     // Hero fades out on its OWN scroll progress - fully decoupled from the
     // story effect so there is zero coupling / silver-bleed risk.
     const getHeroOpacity = () => {
@@ -373,6 +368,7 @@ export default function Home() {
       concurrency: 2,
       windowRadius: 6,
       warmupRadius: 1,
+      prioritizeCurrentAfterWarmup: true,
       onReady: () => requestRender(),
     });
     if (window.scrollY > 0) sequence.finishWarmup();
@@ -398,39 +394,16 @@ export default function Home() {
       rafId = 0;
       const delta = Math.min((timestamp - lastTimestamp) / 1000 || 1 / 60, 0.05);
       lastTimestamp = timestamp;
-      const nextProgress = currentProgress + (targetProgress - currentProgress) * (1 - Math.exp(-8 * delta));
-      const idx = Math.round(nextProgress * (FRAME_COUNT - 1));
-      let waitingForFrame = false;
-      if (heroTargetOpacity <= 0.01) {
-        currentProgress = targetProgress;
-      } else if (idx === paintedIndex && paintedExact) {
-        currentProgress = nextProgress;
-      } else {
-        const exact = sequence.exact(idx);
-        if (exact) {
-          drawCover(canvas, exact);
+      currentProgress += (targetProgress - currentProgress) * (1 - Math.exp(-8 * delta));
+      const settled = Math.abs(targetProgress - currentProgress) <= 0.0001;
+      if (settled) currentProgress = targetProgress;
+      const idx = Math.round(currentProgress * (FRAME_COUNT - 1));
+      if (heroTargetOpacity > 0.01 && idx !== paintedIndex) {
+        const frame = sequence.exact(idx);
+        if (frame) {
+          drawCover(canvas, frame);
           paintedIndex = idx;
-          paintedExact = true;
-        } else if (previewReady) {
-          // The 6-column sheet contains frames 7, 10, ... 97. Approach the
-          // target from the displayed side so late arrivals never reverse motion.
-          const slot = idx >= paintedIndex ? Math.floor(idx / 3) : Math.ceil(idx / 3);
-          const fallbackIndex = slot * 3;
-          const forward = paintedIndex < fallbackIndex && fallbackIndex <= idx;
-          const backward = paintedIndex > fallbackIndex && fallbackIndex >= idx;
-          if (forward || backward) {
-            const width = preview.naturalWidth / 6;
-            const height = preview.naturalHeight / 6;
-            drawCover(canvas, preview, { x: slot % 6 * width, y: Math.floor(slot / 6) * height, width, height });
-            paintedIndex = fallbackIndex;
-            paintedExact = false;
-          }
-        } else {
-          // Resume from the last visible position when data arrives, even if
-          // the first swipe has already ended.
-          waitingForFrame = true;
         }
-        if (!waitingForFrame) currentProgress = nextProgress;
       }
       if (sharpOverlayRef.current) {
         // Keep the poster until the canvas has a drawable frame.
@@ -438,7 +411,7 @@ export default function Home() {
         sharpOverlayRef.current.style.opacity = String(sharpOpacity);
       }
       if (heroLayer) heroLayer.style.opacity = String(heroTargetOpacity);
-      if (!waitingForFrame && Math.abs(targetProgress - currentProgress) > 0.0001) requestRender();
+      if (!settled) requestRender();
     };
 
     const onScroll = () => {
@@ -450,12 +423,6 @@ export default function Home() {
       requestRender();
     };
 
-    preview.onload = () => {
-      previewReady = true;
-      requestRender();
-    };
-    preview.src = `${import.meta.env.BASE_URL}hero-motion-preview-v1.webp`;
-
     // Begin decoding immediately; keep the existing sharp poster during warmup.
     targetProgress = getProgress();
     heroTargetOpacity = getHeroOpacity();
@@ -463,7 +430,6 @@ export default function Home() {
     sequence.start();
     const onResize = () => {
       paintedIndex = -1;
-      paintedExact = false;
       targetProgress = getProgress();
       heroTargetOpacity = getHeroOpacity();
       requestRender();
@@ -477,7 +443,6 @@ export default function Home() {
 
     return () => {
       disposed = true;
-      preview.onload = null;
       window.removeEventListener("touchmove", sequence.finishWarmup);
       window.removeEventListener("wheel", sequence.finishWarmup);
       window.removeEventListener("scroll", onScroll);

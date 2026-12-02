@@ -41,6 +41,8 @@ interface Options {
   windowRadius?: number;
   /** Smaller initial buffer; finishWarmup restores the normal decode window. */
   warmupRadius?: number;
+  /** Give the current frame priority once the foreground has warmed up. */
+  prioritizeCurrentAfterWarmup?: boolean;
 }
 
 type Frame = ImageBitmap | HTMLImageElement;
@@ -52,7 +54,13 @@ function closeFrame(frame: Frame): void {
 export function createFrameSequence(
   count: number,
   pathFor: (frame: number) => string,
-  { concurrency = 4, windowRadius = 12, warmupRadius = windowRadius, onReady }: Options = {},
+  {
+    concurrency = 4,
+    windowRadius = 12,
+    warmupRadius = windowRadius,
+    prioritizeCurrentAfterWarmup = false,
+    onReady,
+  }: Options = {},
 ): FrameSequence {
   const decoded = new Map<number, Frame>();
   const pending = new Set<number>();
@@ -61,6 +69,7 @@ export function createFrameSequence(
   let started = false;
   let active = 0;
   let currentCenter = 0;
+  let warmedUp = false;
   let preloadRadius = Math.min(windowRadius, Math.max(0, warmupRadius));
 
   const canUseBitmap = typeof createImageBitmap === "function";
@@ -68,12 +77,13 @@ export function createFrameSequence(
   async function decodeOne(index: number): Promise<void> {
     pending.add(index);
     const url = pathFor(index + 1);
+    const priority = prioritizeCurrentAfterWarmup && warmedUp && index === currentCenter
+      ? "high"
+      : "low";
     try {
       let frame: Frame;
       if (canUseBitmap) {
-        // Warm every frame as before, but let the visible logo/poster and
-        // application finish first on a constrained mobile connection.
-        const response = await fetch(url, { priority: "low" });
+        const response = await fetch(url, { priority });
         if (!response.ok) throw new Error(`failed to load ${url}`);
         const blob = await response.blob();
         if (disposed) return;
@@ -82,7 +92,7 @@ export function createFrameSequence(
         frame = await new Promise<HTMLImageElement>((resolve, reject) => {
           const img = new Image();
           img.decoding = "async";
-          img.fetchPriority = "low";
+          img.fetchPriority = priority;
           img.onload = () => resolve(img);
           img.onerror = () => reject(new Error(`failed to load ${url}`));
           img.src = url;
@@ -160,7 +170,9 @@ export function createFrameSequence(
       reconcile(0);
     },
     finishWarmup() {
-      if (disposed || preloadRadius === windowRadius) return;
+      if (disposed || warmedUp) return;
+      warmedUp = true;
+      if (preloadRadius === windowRadius) return;
       preloadRadius = windowRadius;
       if (started) reconcile(currentCenter);
     },
@@ -201,7 +213,6 @@ export function createFrameSequence(
 export function drawCover(
   canvas: HTMLCanvasElement,
   source: ImageBitmap | HTMLImageElement,
-  crop?: { x: number; y: number; width: number; height: number },
 ): void {
   const cssWidth = canvas.clientWidth;
   const cssHeight = canvas.clientHeight;
@@ -218,8 +229,8 @@ export function drawCover(
   const context = canvas.getContext("2d", { alpha: false });
   if (!context) return;
 
-  const sourceWidth = crop?.width ?? ("naturalWidth" in source ? source.naturalWidth : source.width);
-  const sourceHeight = crop?.height ?? ("naturalHeight" in source ? source.naturalHeight : source.height);
+  const sourceWidth = "naturalWidth" in source ? source.naturalWidth : source.width;
+  const sourceHeight = "naturalHeight" in source ? source.naturalHeight : source.height;
   if (!sourceWidth || !sourceHeight) return;
 
   const scale = Math.max(targetWidth / sourceWidth, targetHeight / sourceHeight);
@@ -227,10 +238,6 @@ export function drawCover(
   const drawHeight = sourceHeight * scale;
   context.drawImage(
     source,
-    crop?.x ?? 0,
-    crop?.y ?? 0,
-    sourceWidth,
-    sourceHeight,
     (targetWidth - drawWidth) / 2,
     (targetHeight - drawHeight) / 2,
     drawWidth,
