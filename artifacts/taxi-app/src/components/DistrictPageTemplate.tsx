@@ -92,7 +92,7 @@ function useActiveSection(ids: string[]) {
   return active;
 }
 
-function RoutePanel({ district, stops }: { district: string; stops: string[] }) {
+function RoutePanel({ inDistrict, stops }: { inDistrict: string; stops: string[] }) {
   return (
     <div className="district-route relative rounded-[28px] p-6 sm:p-8">
       <div className="flex items-center justify-between mb-7">
@@ -108,7 +108,7 @@ function RoutePanel({ district, stops }: { district: string; stops: string[] }) 
           <span className="relative z-10 grid h-6 w-6 place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_0_0_6px_rgba(255,193,7,0.14)]">
             <Navigation className="h-3 w-3" />
           </span>
-          <span className="text-sm font-bold text-white">Abholung {/bahnhof/i.test(district) ? "am" : "in"} {district}</span>
+          <span className="text-sm font-bold text-white">Abholung {inDistrict}</span>
         </li>
         {stops.map((stop, i) => (
           <motion.li
@@ -172,7 +172,8 @@ export function DistrictPageTemplate({
   title, description, h1, badge, intro, sections, faq, relatedLinks, stadtteileLinks, schema, breadcrumbLabel,
 }: DistrictPageTemplateProps) {
   usePageMeta({ title, description, schemaOrg: schema });
-  const district = breadcrumbLabel.replace(/^Taxi\s+/, "");
+  const district = breadcrumbLabel.replace(/^Taxi\s+/, "").replace(/\s+Essen$/, "");
+  const inDistrict = `${/bahnhof/i.test(district) ? "am" : /viertel$/i.test(district) ? "im" : "in"} ${district}`;
   const stops = extractStops(sections);
   const ids = sections.map((s) => slug(s.h2));
   const active = useActiveSection(ids);
@@ -212,7 +213,7 @@ export function DistrictPageTemplate({
                   ))}
                 </div>
                 <h1
-                  className="font-display font-black uppercase tracking-tighter leading-[0.95] mb-6 text-balance"
+                  className="font-display font-semibold tracking-[-0.01em] leading-[1.08] mb-6 text-balance"
                   style={{ fontSize: "clamp(2.2rem,5.6vw,4.75rem)" }}
                 >
                   {h1}
@@ -248,7 +249,7 @@ export function DistrictPageTemplate({
 
               {stops.length > 0 && (
                 <Reveal delay={0.15}>
-                  <RoutePanel district={district} stops={stops} />
+                  <RoutePanel inDistrict={inDistrict} stops={stops} />
                 </Reveal>
               )}
             </div>
@@ -288,7 +289,7 @@ export function DistrictPageTemplate({
                     <article id={ids[i]} className={`scroll-mt-32 ${i > 0 ? "border-t border-white/10 pt-12 mt-12" : ""}`}>
                       <span className="font-mono text-sm text-primary mb-3 block">{String(i + 1).padStart(2, "0")}</span>
                       <h2
-                        className="font-display font-black uppercase tracking-tighter text-white mb-5 text-balance"
+                        className="font-display font-semibold tracking-[-0.01em] leading-[1.15] text-white mb-5 text-balance"
                         style={{ fontSize: "clamp(1.5rem,3vw,2.25rem)" }}
                       >
                         {sec.h2}
@@ -319,7 +320,7 @@ export function DistrictPageTemplate({
                             href={link.href}
                             className="group flex items-center justify-between gap-4 py-5 focus-visible:outline-none focus-visible:text-primary"
                           >
-                            <span className="font-display font-black uppercase tracking-tighter text-white/80 group-hover:text-white transition-all duration-300 group-hover:translate-x-2" style={{ fontSize: "clamp(1.35rem,2.6vw,2rem)" }}>
+                            <span className="font-display font-semibold tracking-[-0.01em] leading-[1.15] text-white/80 group-hover:text-white transition-all duration-300 group-hover:translate-x-2" style={{ fontSize: "clamp(1.35rem,2.6vw,2rem)" }}>
                               {link.label.replace(/^Taxi\s+/, "")}
                             </span>
                             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/15 text-white/60 transition-all duration-300 group-hover:bg-primary group-hover:border-primary group-hover:text-primary-foreground">
@@ -361,7 +362,7 @@ export function DistrictPageTemplate({
               <div className="grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-20 max-w-6xl mx-auto">
                 <Reveal>
                   <span className="text-[11px] font-black text-primary uppercase tracking-[0.3em] mb-4 block">Häufige Fragen</span>
-                  <h2 className="font-display font-black uppercase tracking-tighter mb-5" style={{ fontSize: "clamp(1.9rem,4vw,3rem)" }}>
+                  <h2 className="font-display font-semibold tracking-[-0.01em] leading-[1.15] mb-5" style={{ fontSize: "clamp(1.9rem,4vw,3rem)" }}>
                     Ihre Fragen, <span className="text-white/55">unsere Antworten</span>
                   </h2>
                   <p className="text-white/55 leading-relaxed max-w-sm">
@@ -383,8 +384,8 @@ export function DistrictPageTemplate({
           <div className="relative container mx-auto px-4 sm:px-6 lg:px-12">
             <Reveal className="max-w-6xl mx-auto flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between">
               <div>
-                <span className="text-[11px] font-black text-primary uppercase tracking-[0.3em] mb-4 block">Taxi in {district}</span>
-                <h2 className="font-display font-black uppercase tracking-tighter leading-[0.95] text-balance" style={{ fontSize: "clamp(2.2rem,5.5vw,4.5rem)" }}>
+                <span className="text-[11px] font-black text-primary uppercase tracking-[0.3em] mb-4 block">Taxi {inDistrict}</span>
+                <h2 className="font-display font-semibold tracking-[-0.01em] leading-[1.08] text-balance" style={{ fontSize: "clamp(2.2rem,5.5vw,4.5rem)" }}>
                   Jetzt Taxi <span className="text-primary">bestellen</span>
                 </h2>
                 <p className="text-white/55 mt-5 max-w-md">
