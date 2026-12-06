@@ -1,4 +1,4 @@
-import { ServicePageTemplate } from "@/components/ServicePageTemplate";
+import { DistrictPageTemplate } from "@/components/DistrictPageTemplate";
 import { getPageMeta } from "@/page-meta-manifest";
 import { createServiceSchema } from "@/seo/business";
 import { content } from "@/content/taxi-essen-suedviertel";
@@ -14,7 +14,7 @@ const { title: _title, description: _desc } = getPageMeta('/taxi-essen-suedviert
 
 export default function TaxiSuedviertel() {
   return (
-    <ServicePageTemplate
+    <DistrictPageTemplate
       title={_title}
       description={_desc}
       h1={content.h1}
