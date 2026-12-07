@@ -4,10 +4,10 @@ import { Layout } from "@/components/Layout";
 import { Link } from "wouter";
 import {
   ArrowLeft,
+  ArrowRight,
   Building2,
   CalendarDays,
   Car,
-  CheckCircle,
   Clock,
   Mail,
   MapPin,
@@ -147,7 +147,7 @@ export default function UeberUns() {
               <h2 className="text-2xl sm:text-3xl font-display font-bold">Verbindliche Unternehmensdaten</h2>
             </Reveal>
             <Reveal delay={0.05}>
-              <dl className="grid sm:grid-cols-2 gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-6 sm:p-8 text-sm">
+              <dl className="grid sm:grid-cols-2 gap-x-10 border-t border-white/10 text-sm [&>div]:border-b [&>div]:border-white/10 [&>div]:py-4">
                 <div>
                   <dt className="text-muted-foreground text-xs uppercase tracking-wider mb-1">Unternehmen</dt>
                   <dd className="font-semibold">{BUSINESS.legalName}</dd>
@@ -180,16 +180,14 @@ export default function UeberUns() {
             <Reveal>
               <h2 className="text-2xl sm:text-3xl font-display font-bold">Was Taxi B&amp;B anbietet</h2>
             </Reveal>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-8">
               {facts.map((fact, index) => {
                 const Icon = fact.icon;
                 return (
                   <Reveal key={fact.title} delay={index * 0.05}>
-                    <div className="bg-card border border-border rounded-xl p-5 space-y-2.5 h-full">
-                      <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center">
-                        <Icon className="w-[18px] h-[18px] text-primary" />
-                      </div>
-                      <h3 className="font-bold text-sm">{fact.title}</h3>
+                    <div className="h-full border-t border-white/10 pt-5 space-y-2">
+                      <Icon className="w-5 h-5 text-primary mb-3" />
+                      <h3 className="font-semibold text-base">{fact.title}</h3>
                       <p className="text-sm text-muted-foreground leading-relaxed">{fact.text}</p>
                     </div>
                   </Reveal>
@@ -202,15 +200,15 @@ export default function UeberUns() {
             <Reveal>
               <h2 className="text-2xl sm:text-3xl font-display font-bold">Leistungen im Überblick</h2>
             </Reveal>
-            <div className="grid sm:grid-cols-2 gap-3">
+            <div className="grid sm:grid-cols-2 gap-x-10 border-t border-white/10 sm:border-t-0">
               {services.map((service, index) => (
                 <Reveal key={service.href} delay={index * 0.04}>
                   <Link
                     href={service.href}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-4 hover:border-primary/40 transition-colors"
+                    className="group flex items-center justify-between gap-3 border-b border-white/10 py-4 sm:[&]:border-t-0 text-white/80 hover:text-primary transition-colors"
                   >
-                    <span className="font-semibold text-sm">{service.label}</span>
-                    <CheckCircle className="w-4 h-4 text-primary shrink-0" />
+                    <span className="font-semibold">{service.label}</span>
+                    <ArrowRight className="w-4 h-4 shrink-0 transition-transform group-hover:translate-x-1" />
                   </Link>
                 </Reveal>
               ))}
@@ -218,17 +216,18 @@ export default function UeberUns() {
           </section>
 
           <Reveal>
-            <section className="rounded-2xl border border-primary/20 bg-primary/5 p-7 sm:p-9">
-              <h2 className="text-xl sm:text-2xl font-display font-bold mb-3">Fahrt oder Leistung anfragen</h2>
+            <section className="relative isolate py-6">
+              <div aria-hidden className="soft-glow" />
+              <h2 className="text-2xl sm:text-3xl font-display font-bold mb-3">Fahrt oder Leistung anfragen</h2>
               <p className="text-sm sm:text-base text-muted-foreground leading-relaxed mb-6">
                 Nennen Sie Abholort, Ziel, gewünschten Zeitpunkt, Personenzahl und besondere Anforderungen. Verfügbarkeit, Fahrzeug und Preis werden anschließend bestätigt.
               </p>
               <div className="flex flex-col sm:flex-row gap-3">
-                <a href="tel:0201707060" className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground font-bold px-5 py-3">
+                <a href="tel:0201707060" className="inline-flex items-center justify-center gap-2 rounded-full bg-primary text-primary-foreground font-bold px-6 py-3.5 hover:shadow-[0_0_32px_rgba(255,193,7,0.4)] transition-shadow">
                   <Phone className="w-4 h-4" />
                   {BUSINESS.telephoneDisplay}
                 </a>
-                <a href={`mailto:${BUSINESS.email}`} className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card font-bold px-5 py-3 hover:border-primary/40 transition-colors">
+                <a href={`mailto:${BUSINESS.email}`} className="inline-flex items-center justify-center gap-2 rounded-full bg-white/[0.07] font-bold px-6 py-3.5 hover:bg-white/12 transition-colors">
                   <Mail className="w-4 h-4" />
                   E-Mail senden
                 </a>

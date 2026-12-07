@@ -83,7 +83,7 @@ export default function Fahrzeuge() {
         </header>
 
         <main className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl py-14 sm:py-20">
-          <div className="grid lg:grid-cols-3 gap-6">
+          <div className="grid lg:grid-cols-3 gap-x-8 gap-y-14">
             {vehicles.map((vehicle, index) => {
               const Icon = vehicle.icon;
               return (
@@ -93,9 +93,9 @@ export default function Fahrzeuge() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, margin: "-50px" }}
                   transition={{ duration: 0.55, delay: index * 0.08 }}
-                  className="overflow-hidden rounded-3xl border border-white/[0.08] bg-white/[0.03] flex flex-col"
+                  className="flex flex-col"
                 >
-                  <div className="relative aspect-[4/3] bg-black/20">
+                  <div className="relative aspect-[4/3] overflow-hidden rounded-[28px] bg-black/20">
                     <img
                       src={`${import.meta.env.BASE_URL}${vehicle.image}`}
                       alt={`${vehicle.model} von Taxi B&B GmbH`}
@@ -105,7 +105,7 @@ export default function Fahrzeuge() {
                       decoding="async"
                       className="absolute inset-0 w-full h-full object-cover"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0f1117] via-transparent to-transparent" />
+                    <div className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(8,10,14,.85) 0%, rgba(8,10,14,.35) 30%, rgba(8,10,14,0) 60%)" }} />
                     <div className="absolute left-5 bottom-4 flex items-center gap-2">
                       <div className="w-9 h-9 rounded-xl bg-primary text-black flex items-center justify-center">
                         <Icon className="w-4 h-4" />
@@ -114,7 +114,7 @@ export default function Fahrzeuge() {
                     </div>
                   </div>
 
-                  <div className="p-6 flex-1 flex flex-col">
+                  <div className="pt-6 flex-1 flex flex-col">
                     <h2 className="font-display font-black text-xl text-white mb-3">{vehicle.model}</h2>
                     <p className="text-sm text-muted-foreground leading-relaxed mb-5">{vehicle.description}</p>
                     <ul className="space-y-2 mb-6">
@@ -127,7 +127,7 @@ export default function Fahrzeuge() {
                     </ul>
                     <a
                       href="tel:0201707060"
-                      className="mt-auto inline-flex items-center justify-center gap-2 rounded-xl border border-primary/30 bg-primary/10 text-primary font-bold px-4 py-3 hover:bg-primary hover:text-black transition-colors"
+                      className="mt-auto inline-flex w-fit items-center gap-2 rounded-full bg-white/[0.07] text-white font-bold px-5 py-3 hover:bg-primary hover:text-black transition-colors"
                     >
                       <Phone className="w-4 h-4" />
                       Fahrzeug anfragen
@@ -138,13 +138,11 @@ export default function Fahrzeuge() {
             })}
           </div>
 
-          <section className="mt-14 rounded-3xl border border-white/[0.08] bg-white/[0.03] p-7 sm:p-10">
+          <section className="mt-20 border-t border-white/10 pt-10">
             <div className="flex flex-col md:flex-row gap-6 md:items-center md:justify-between">
               <div className="max-w-2xl">
                 <div className="flex items-center gap-3 mb-3">
-                  <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-                    <Car className="w-5 h-5" />
-                  </div>
+                  <Car className="w-6 h-6 text-primary" />
                   <h2 className="font-display font-black text-xl sm:text-2xl">Welches Fahrzeug wird benötigt?</h2>
                 </div>
                 <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">

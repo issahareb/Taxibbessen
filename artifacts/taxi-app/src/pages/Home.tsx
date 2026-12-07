@@ -182,12 +182,12 @@ function AeoFaktenblock() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-40px" }}
           transition={{ duration: 0.5 }}
-          className="rounded-2xl border border-white/10 bg-[#151a21] px-6 py-7 sm:px-10 sm:py-9"
+          className="soft-scrim"
         >
           <p className="text-[10px] font-black text-primary/70 uppercase tracking-[0.35em] mb-4">
             Offizielle Informationen · Taxi B&amp;B GmbH
           </p>
-          <dl className="grid sm:grid-cols-2 gap-x-8 gap-y-3 text-sm">
+          <dl className="grid sm:grid-cols-2 gap-x-10 border-t border-white/15 text-sm [&>div]:border-b [&>div]:border-white/15 [&>div]:py-3">
             {[
               ["Unternehmen", "Taxi B&B GmbH"],
               ["Rechtsform", "GmbH (HRB 36284 Essen)"],
@@ -239,7 +239,7 @@ function FAQSection() {
           </h2>
         </motion.div>
 
-        <div className="max-w-2xl mx-auto rounded-3xl border border-white/10 bg-[#151a21] overflow-hidden shadow-[0_8px_32px_rgba(0,0,0,0.28)] divide-y divide-white/[0.06]">
+        <div className="soft-scrim max-w-2xl mx-auto border-y border-white/15 divide-y divide-white/15">
           {FAQ_ITEMS.map((item, idx) => (
             <motion.div
               key={idx}
@@ -247,14 +247,11 @@ function FAQSection() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: false, margin: "-40px" }}
               transition={{ duration: 0.4, delay: idx * 0.04 }}
-              className={`transition-colors ${
-                openIdx === idx ? "bg-white/[0.045]" : "hover:bg-white/[0.025]"
-              }`}
             >
               <button
                 type="button"
                 onClick={() => setOpenIdx(openIdx === idx ? null : idx)}
-                className="w-full flex items-start justify-between gap-4 px-5 sm:px-6 py-4 sm:py-5 text-left group"
+                className="w-full flex items-start justify-between gap-4 px-1 py-5 text-left group"
                 aria-expanded={openIdx === idx}
                 aria-controls={`faq-answer-${idx}`}
               >
@@ -276,7 +273,7 @@ function FAQSection() {
                 id={`faq-answer-${idx}`}
                 className="overflow-hidden"
               >
-                <p className="text-sm text-white/80 leading-relaxed px-5 sm:px-6 pb-5">
+                <p className="text-sm text-white/80 leading-relaxed px-1 pb-5 pr-10">
                   {item.a}
                   {item.source && <> <a href={item.source.url} className="underline underline-offset-2">{item.source.label}</a></>}
                 </p>
@@ -739,7 +736,7 @@ export default function Home() {
           <DesktopScrollVideo name="city-plates-20261026" />
           <div
             className="absolute inset-0"
-            style={{ background: "linear-gradient(to bottom, rgba(8,10,16,0.22) 0%, rgba(8,10,16,0.08) 45%, rgba(8,10,16,0.25) 100%)" }}
+            style={{ background: "linear-gradient(to bottom, rgba(8,10,16,0.42) 0%, rgba(8,10,16,0.3) 45%, rgba(8,10,16,0.45) 100%)" }}
           />
         </div>
 
@@ -757,13 +754,11 @@ export default function Home() {
           />
           {/* Ab Tablet: Video, per Scroll gesteuert */}
           <DesktopScrollVideo name="transfer-plates-20261026" />
+          {/* Gleichmäßige, bildschirmfüllende Abdunklung (fixiert, daher ohne Kanten),
+              damit Kontakt, Formular und FAQ ohne Kästen lesbar sind */}
           <div
             className="absolute inset-0"
-            style={{ background: "linear-gradient(to bottom, rgba(8,10,16,0.22) 0%, rgba(8,10,16,0.08) 45%, rgba(8,10,16,0.25) 100%)" }}
-          />
-          <div
-            className="absolute inset-0"
-            style={{ background: "linear-gradient(to bottom, rgba(8,10,16,0.22) 0%, rgba(8,10,16,0.08) 45%, rgba(8,10,16,0.25) 100%)" }}
+            style={{ background: "linear-gradient(to bottom, rgba(8,10,16,0.62) 0%, rgba(8,10,16,0.5) 45%, rgba(8,10,16,0.64) 100%)" }}
           />
         </div>
 
@@ -822,7 +817,7 @@ export default function Home() {
         {/* Fixed video (at last frame) shines through as background */}
         <section id="leistungen" ref={servicesRef} className="py-24 lg:py-32 relative" style={{ zIndex: 2 }}>
           {/* Voll deckende Abdunklung - exakt wie deployed, dunkel→leicht→dunkel, kein schwebendes Band */}
-          <div className="absolute inset-0 pointer-events-none" style={{ background: "linear-gradient(to bottom, hsl(220,20%,4%) 0%, rgba(8,10,16,0.52) 20%, rgba(8,10,16,0.52) 80%, rgba(8,10,16,0.18) 100%)" }} />
+          <div className="absolute inset-0 pointer-events-none" style={{ background: "linear-gradient(to bottom, hsl(220,20%,4%) 0%, rgba(8,10,16,0.52) 20%, rgba(8,10,16,0.52) 72%, rgba(8,10,16,0.2) 90%, rgba(8,10,16,0) 100%)" }} />
           <div className="container mx-auto px-4 sm:px-6 lg:px-12 relative z-10">
 
             <div className="mb-20 flex flex-col md:flex-row md:items-end justify-between gap-8">
@@ -904,7 +899,7 @@ export default function Home() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: false, margin: "-60px" }}
               transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-              className="max-w-2xl mx-auto rounded-[24px] border border-primary/25 bg-[#151a21] shadow-[0_8px_40px_rgba(0,0,0,0.45)] p-8 sm:p-10 text-center"
+              className="soft-scrim max-w-2xl mx-auto px-4 py-6 text-center"
             >
               {/* Sterne */}
               <div className="flex items-center justify-center gap-1.5 mb-4">
@@ -992,7 +987,7 @@ export default function Home() {
                 whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: false }}
                 transition={{ duration: 0.8 }}
-                className="rounded-[24px] border border-white/[0.1] bg-[#151a21] shadow-[0_8px_32px_rgba(0,0,0,0.4)] p-8 lg:p-12"
+                className="soft-scrim py-6"
               >
                 <span className="text-[11px] font-black text-primary uppercase tracking-[0.45em] mb-6 block">
                   {t("story_pre")}
@@ -1019,7 +1014,7 @@ export default function Home() {
             <div className="w-full h-full" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, rgba(255,193,7,0.4) 1px, transparent 0)", backgroundSize: "32px 32px" }} />
           </div>
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-            <div className="inline-block rounded-[24px] border border-white/[0.1] bg-[#151a21] shadow-[0_8px_32px_rgba(0,0,0,0.4)] p-8 lg:p-12 mb-10 max-w-full">
+            <div className="soft-scrim inline-block py-4 mb-10 max-w-full">
             {/* Semantic section heading */}
             <h2 className="text-[11px] font-black text-primary uppercase tracking-[0.45em] mb-5 block">
               Anfrage &amp; Kontakt
@@ -1049,7 +1044,7 @@ export default function Home() {
               {t("cta_sub")}
             </p>
             </div>
-            <div className="contact-actions" aria-label="Kontaktmöglichkeiten">
+            <div className="contact-actions soft-scrim" aria-label="Kontaktmöglichkeiten">
               <a href="tel:0201707060" data-track="phone_contact" className="contact-action contact-action-primary">
                 <Phone aria-hidden="true" /><span><strong>Jetzt anrufen</strong><small>0201 707060 · rund um die Uhr</small></span><ArrowRight aria-hidden="true" />
               </a>
@@ -1065,10 +1060,8 @@ export default function Home() {
             </div>
 
             {/* ── Buchungsformular ── */}
-            {/* Framed like the other content blocks in this section so the
-                form reads as its own block instead of floating bare on the
-                page background. */}
-            <div id="anfrage" className="mt-12 max-w-md mx-auto scroll-mt-24 rounded-[28px] border border-white/[0.14] bg-[#151a21] shadow-[0_8px_32px_rgba(0,0,0,0.4)] p-6 sm:p-8">
+            {/* Ohne Kasten: weiche, randlose Abdunklung sorgt für Lesbarkeit über dem Video. */}
+            <div id="anfrage" className="soft-scrim mt-16 max-w-md mx-auto scroll-mt-24 py-4">
               <p className="text-white/70 text-[11px] uppercase font-black tracking-[0.4em] mb-6 text-center">Online anfragen</p>
               <ContactForm />
             </div>

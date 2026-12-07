@@ -21,6 +21,9 @@ interface DistrictPageTemplateProps {
   stadtteileLinks?: RelatedLink[];
   schema: Record<string, unknown>;
   breadcrumbLabel: string;
+  /** "district" shows the destinations route panel; "service" is the plain editorial layout. */
+  variant?: "district" | "service";
+  bookingHref?: string;
 }
 
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -168,13 +171,21 @@ function FAQList({ items }: { items: FAQItem[] }) {
   );
 }
 
-export function DistrictPageTemplate({
+export type ContentPageTemplateProps = DistrictPageTemplateProps;
+
+export function DistrictPageTemplate(props: DistrictPageTemplateProps) {
+  return <ContentPageTemplate {...props} variant="district" />;
+}
+
+export function ContentPageTemplate({
   title, description, h1, badge, intro, sections, faq, relatedLinks, stadtteileLinks, schema, breadcrumbLabel,
+  variant = "district", bookingHref = "/#fahrtanfrage",
 }: DistrictPageTemplateProps) {
+  const isDistrict = variant === "district";
   usePageMeta({ title, description, schemaOrg: schema });
   const district = breadcrumbLabel.replace(/^Taxi\s+/, "").replace(/\s+Essen$/, "");
   const inDistrict = `${/bahnhof/i.test(district) ? "am" : /viertel$/i.test(district) ? "im" : "in"} ${district}`;
-  const stops = extractStops(sections);
+  const stops = isDistrict ? extractStops(sections) : [];
   const ids = sections.map((s) => slug(s.h2));
   const active = useActiveSection(ids);
   const badgeParts = badge.split("·").map((s) => s.trim()).filter(Boolean);
@@ -182,7 +193,9 @@ export function DistrictPageTemplate({
   const facts = [
     { icon: Clock, label: "24/7 erreichbar" },
     { icon: CalendarCheck, label: "Vorbestellung möglich" },
-    { icon: Users, label: "Bis 7 Fahrgäste auf Anfrage" },
+    isDistrict
+      ? { icon: Users, label: "Bis 7 Fahrgäste auf Anfrage" }
+      : { icon: MapPin, label: "Seit 1992 in Essen" },
   ].filter((f) => !badgeParts.includes(f.label));
 
   return (
@@ -199,7 +212,7 @@ export function DistrictPageTemplate({
               <span className="text-white/60">{breadcrumbLabel}</span>
             </nav>
 
-            <div className="grid gap-12 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:items-center lg:gap-16">
+            <div className={stops.length > 0 ? "grid gap-12 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:items-center lg:gap-16" : "max-w-4xl"}>
               <Reveal>
                 <div className="flex flex-wrap gap-2 mb-6">
                   {badgeParts.map((part, i) => (
@@ -207,7 +220,7 @@ export function DistrictPageTemplate({
                       key={part}
                       className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${i === 0 ? "bg-primary/12 text-primary" : "bg-white/[0.06] text-white/70"}`}
                     >
-                      {i === 0 && <MapPin className="h-3.5 w-3.5" />}
+                      {i === 0 && isDistrict && <MapPin className="h-3.5 w-3.5" />}
                       {part}
                     </span>
                   ))}
@@ -229,7 +242,7 @@ export function DistrictPageTemplate({
                     0201 707060
                   </a>
                   <Link
-                    href="/#fahrtanfrage"
+                    href={bookingHref}
                     className="group inline-flex min-h-13 items-center justify-center gap-2 bg-white/[0.06] text-white font-bold px-6 py-3.5 rounded-full hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     Fahrt anfragen
@@ -384,7 +397,7 @@ export function DistrictPageTemplate({
           <div className="relative container mx-auto px-4 sm:px-6 lg:px-12">
             <Reveal className="max-w-6xl mx-auto flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between">
               <div>
-                <span className="text-[11px] font-black text-primary uppercase tracking-[0.3em] mb-4 block">Taxi {inDistrict}</span>
+                <span className="text-[11px] font-black text-primary uppercase tracking-[0.3em] mb-4 block">{isDistrict ? `Taxi ${inDistrict}` : "Taxi B&B Essen"}</span>
                 <h2 className="font-display font-semibold tracking-[-0.01em] leading-[1.08] text-balance" style={{ fontSize: "clamp(2.2rem,5.5vw,4.5rem)" }}>
                   Jetzt Taxi <span className="text-primary">bestellen</span>
                 </h2>
@@ -401,7 +414,7 @@ export function DistrictPageTemplate({
                   0201 707060
                 </a>
                 <Link
-                  href="/#fahrtanfrage"
+                  href={bookingHref}
                   className="group inline-flex items-center justify-center gap-2 whitespace-nowrap bg-white/[0.07] text-white font-bold px-8 py-5 rounded-full hover:bg-white/12 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   Online anfragen

@@ -138,8 +138,8 @@ export default function EcoTaxi() {
             </Reveal>
 
             <Reveal delay={0.08}>
-              <div className="rounded-2xl border border-primary/20 bg-primary/5 p-6 sm:p-8">
-                <HeartHandshake className="h-10 w-10 text-primary" />
+              <div className="border-l-2 border-primary/60 pl-6 sm:pl-8 py-1">
+                <HeartHandshake className="h-9 w-9 text-primary" />
                 <h3 className="mt-5 text-xl font-bold">Was sich für Sie nicht ändert</h3>
                 <ul className="mt-5 space-y-4 text-sm text-foreground/80">
                   <li className="flex gap-3">
@@ -170,16 +170,14 @@ export default function EcoTaxi() {
               </div>
             </Reveal>
 
-            <div className="mt-10 grid gap-4 sm:grid-cols-2">
+            <div className="mt-12 grid gap-x-10 gap-y-10 sm:grid-cols-2">
               {services.map((service, index) => {
                 const Icon = service.icon;
                 return (
                   <Reveal key={service.title} delay={index * 0.05}>
-                    <article className="h-full rounded-2xl border border-border bg-card p-6">
-                      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10">
-                        <Icon className="h-5 w-5 text-primary" />
-                      </div>
-                      <h3 className="mt-5 text-lg font-bold">{service.title}</h3>
+                    <article className="h-full border-t border-white/10 pt-6">
+                      <Icon className="h-6 w-6 text-primary" />
+                      <h3 className="mt-4 text-lg font-bold">{service.title}</h3>
                       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{service.text}</p>
                     </article>
                   </Reveal>
@@ -189,7 +187,8 @@ export default function EcoTaxi() {
           </section>
 
           <Reveal>
-            <section className="rounded-3xl border border-primary/20 bg-primary/10 p-8 text-center sm:p-12">
+            <section className="relative isolate py-10 text-center">
+              <div aria-hidden className="soft-glow" style={{ background: "radial-gradient(ellipse 55% 60% at 50% 50%, rgba(255,193,7,.11) 0%, rgba(255,193,7,.05) 35%, rgba(255,193,7,.015) 65%, transparent 100%)" }} />
               <h2 className="text-2xl font-display font-bold sm:text-3xl">Willkommen bei Taxi B&amp;B</h2>
               <p className="mx-auto mt-4 max-w-2xl leading-relaxed text-muted-foreground">
                 Sie waren bisher bei Eco Taxi? Dann sind Sie bei uns weiterhin richtig. Lernen Sie Taxi B&amp;B kennen oder nehmen Sie direkt Kontakt mit uns auf.
@@ -197,14 +196,14 @@ export default function EcoTaxi() {
               <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
                 <Link
                   href="/"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3.5 font-bold text-primary-foreground"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3.5 font-bold text-primary-foreground hover:shadow-[0_0_32px_rgba(255,193,7,0.4)] transition-shadow"
                 >
                   Zu Taxi B&amp;B Essen
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
                   href="/book"
-                  className="inline-flex items-center justify-center rounded-xl border border-border bg-card px-6 py-3.5 font-bold transition-colors hover:border-primary/40"
+                  className="inline-flex items-center justify-center rounded-full bg-white/[0.07] px-6 py-3.5 font-bold transition-colors hover:bg-white/12"
                 >
                   Fahrt anfragen
                 </Link>

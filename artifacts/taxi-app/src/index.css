@@ -162,6 +162,11 @@ body::before {
 .contact-action-primary > svg, .contact-action-primary small { color: #252719; }
 .contact-action:hover { transform: translateY(-2px); border-color: #ffcb29; background: #232b36; }
 .contact-action-primary:hover { background: #ffdb69; }
+/* Kontaktwege ohne Kästen: offene Zeilen mit feinen Linien, nur Anrufen bleibt als gelbe Fläche */
+.contact-action:not(.contact-action-primary) { background: transparent; border: 0; border-bottom: 1px solid rgba(255,255,255,.16); border-radius: 0; padding-inline: 6px; }
+.contact-action:not(.contact-action-primary):hover { background: transparent; transform: none; border-bottom-color: #ffcb29; }
+.contact-action:not(.contact-action-primary):hover strong { color: #ffcb29; }
+.contact-action-primary { border-radius: 9999px; padding-inline: 26px; }
 .contact-compact { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 12px; background: #171d25; border: 1px solid #536071; border-radius: 12px; color: #fff; font-size: 14px; font-weight: 650; transition: background .18s, border-color .18s; }
 .contact-compact:hover { background: #283240; border-color: #ffcb29; }
 .contact-action:focus-visible,.contact-compact:focus-visible { outline: 3px solid #ffcb29; outline-offset: 4px; }
@@ -204,3 +209,9 @@ body::before {
 .district-prose a { color: #ffc107; text-decoration: underline; text-decoration-color: rgba(255,193,7,.35); text-underline-offset: 3px; transition: text-decoration-color .2s; }
 .district-prose a:hover { text-decoration-color: #ffc107; }
 .district-cta-glow { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 70% 90% at 15% 100%, rgba(255,193,7,.10) 0%, rgba(255,193,7,.05) 35%, rgba(255,193,7,.015) 65%, transparent 100%); }
+/* Weicher Lichtschein hinter offenen CTA-Bereichen (ersetzt Kästen) – lange, randlose Verläufe */
+.soft-glow { position: absolute; inset: -40% -25%; z-index: -1; pointer-events: none; background: radial-gradient(ellipse 60% 55% at 30% 50%, rgba(255,193,7,.09) 0%, rgba(255,193,7,.045) 35%, rgba(255,193,7,.012) 65%, transparent 100%); }
+/* Randlose Abdunklung hinter Text über Videos (statt schwarzer Box) */
+.soft-scrim { position: relative; isolation: isolate; }
+.soft-scrim::before { content: ""; position: absolute; inset: -16% -12%; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, rgba(6,8,12,.86) 0%, rgba(6,8,12,.8) 55%, rgba(6,8,12,.5) 78%, rgba(6,8,12,.18) 92%, transparent 100%); }
+.soft-scrim { text-shadow: 0 1px 12px rgba(0,0,0,.55); }
