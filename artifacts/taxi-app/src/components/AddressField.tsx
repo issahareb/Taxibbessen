@@ -1,3 +1,4 @@
+import { GlassField, GlassSlot } from "@/components/glass";
 import { useEffect, useId, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 
@@ -137,7 +138,8 @@ export function AddressField({
 
   return (
     <div ref={wrapperRef} className="relative">
-      <Icon className="absolute left-3.5 top-3.5 h-4 w-4 text-white/55 pointer-events-none z-10" />
+      <GlassField>
+      <Icon aria-hidden="true" className="absolute left-3.5 top-3.5 h-4 w-4 text-white/55 pointer-events-none z-10" />
       <input
         type="text"
         value={value}
@@ -157,12 +159,15 @@ export function AddressField({
       {loading && value.trim().length >= MIN_QUERY_LENGTH && !open && (
         <span className="absolute right-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 rounded-full border-2 border-white/25 border-t-primary animate-spin" />
       )}
+      </GlassField>
 
       {open && suggestions.length > 0 && (
+        <div data-glass-host="" className="glass-popup absolute isolate z-30 mt-1.5 w-full rounded-xl p-1">
+          <GlassSlot kind="popup" />
         <ul
           id={listId}
           role="listbox"
-          className="absolute z-30 mt-1.5 w-full overflow-hidden rounded-xl border border-white/20 bg-[#14161c] shadow-2xl shadow-black/60"
+          className="relative"
         >
           {suggestions.map((suggestion, index) => (
             <li
@@ -180,7 +185,7 @@ export function AddressField({
                   apply(suggestion);
                 }}
                 onMouseEnter={() => setActiveIndex(index)}
-                className={`flex w-full flex-col items-start gap-0.5 px-4 py-2.5 text-left transition-colors ${
+                className={`flex w-full flex-col items-start gap-0.5 rounded-lg px-3.5 py-2.5 text-left transition-colors ${
                   index === activeIndex ? "bg-primary/20" : "hover:bg-white/[0.07]"
                 }`}
               >
@@ -192,6 +197,7 @@ export function AddressField({
             </li>
           ))}
         </ul>
+        </div>
       )}
     </div>
   );

@@ -1,3 +1,4 @@
+import { GlassSlot } from "@/components/glass";
 import { ReactNode, useState, useRef, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { Menu, X, Globe, Phone, MapPin, Mail, ArrowUpRight, ChevronRight, Home, Car, CalendarDays, Layers, Info, CircleHelp } from "lucide-react";
@@ -28,9 +29,12 @@ function LanguageSwitcher() {
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen(!open)}
-        className="w-9 h-9 rounded-xl flex flex-col items-center justify-center gap-0.5 hover:bg-white/15 transition-colors"
+        data-glass-host=""
+        className="glass-press glass-on-dark relative isolate w-9 h-9 rounded-xl flex flex-col items-center justify-center gap-0.5"
         aria-label={`${lang.toUpperCase()}: Sprache / Language`}
+        aria-expanded={open}
       >
+        <GlassSlot kind="button" live />
         <Globe className="w-4 h-4 text-primary" />
         <span className="text-[10px] font-black uppercase leading-none text-white/70">{lang.toUpperCase()}</span>
       </button>
@@ -42,13 +46,15 @@ function LanguageSwitcher() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.95 }}
             transition={{ duration: 0.15 }}
-            className="absolute right-0 mt-3 w-48 bg-card border border-border rounded-2xl shadow-2xl z-[200] overflow-hidden"
+            data-glass-host=""
+            className="glass-popup absolute isolate right-0 mt-3 w-48 rounded-2xl p-1.5 z-[200]"
           >
+            <GlassSlot kind="popup" live />
             {LANGUAGES.map((l) => (
               <button
                 key={l}
                 onClick={() => { setLang(l); setOpen(false); }}
-                className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold hover:bg-white/5 transition-colors text-left ${
+                className={`relative w-full flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-semibold hover:bg-white/10 transition-colors text-left ${
                   lang === l ? "bg-primary/10 text-primary" : "text-foreground"
                 }`}
               >
@@ -194,10 +200,12 @@ export function Layout({ children }: { children: ReactNode }) {
               ref={menuButtonRef}
               aria-expanded={isMobileMenuOpen}
               aria-controls="mobile-navigation"
-              className="lg:hidden min-w-11 min-h-11 p-2 text-foreground/80 rounded-lg hover:bg-white/5 transition-colors"
+              data-glass-host=""
+              className="glass-press glass-on-dark relative isolate lg:hidden min-w-11 min-h-11 p-2 rounded-xl"
               onClick={() => setIsMobileMenuOpen(true)}
               data-track="menu_open" aria-label="Menü öffnen"
             >
+              <GlassSlot kind="button" live />
               <Menu className="w-6 h-6" />
             </button>
             <Link href="/"
@@ -209,7 +217,8 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
 
           {/* Desktop Pill Nav */}
-          <nav className={`hidden lg:flex items-center gap-1 px-2 py-1.5 rounded-full ${glassClass}`}>
+          <nav data-glass-host="" className={`relative isolate hidden lg:flex items-center gap-1 px-2 py-1.5 rounded-full ${glassClass}`}>
+            <GlassSlot kind="card" live />
             {navLinks.map((link) => (
               <Link
                 key={link.href}
@@ -252,12 +261,14 @@ export function Layout({ children }: { children: ReactNode }) {
             <a href="tel:0201707060" aria-label="Taxi B&B anrufen" className="group rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
               <div className="relative flex items-center justify-center">
                 <div
-                  className={`header-call-icon relative w-11 h-11 rounded-xl flex items-center justify-center transition-colors duration-300 ${
+                  data-glass-host=""
+                  className={`header-call-icon glass-press relative isolate w-11 h-11 rounded-xl flex items-center justify-center transition-colors duration-300 ${
                     callCtaPassed
                       ? "bg-primary header-call-pulse"
-                      : "bg-transparent border border-white/20"
+                      : "glass-on-dark bg-transparent border border-white/20"
                   }`}
                 >
+                  <GlassSlot kind={callCtaPassed ? "tinted" : "button"} live />
                   <span className="call-halo" aria-hidden="true"><span className="call-halo-ring" /></span>
                   <Phone className={`relative w-4 h-4 transition-colors duration-500 ${callCtaPassed ? "text-black" : "text-primary"}`} />
                 </div>
@@ -265,16 +276,19 @@ export function Layout({ children }: { children: ReactNode }) {
             </a>
             <a
               href="mailto:taxibb@outlook.com"
-              className="w-10 h-10 rounded-xl flex items-center justify-center border border-white/10 hover:bg-white/5 transition-colors"
+              data-glass-host=""
+              className="glass-press glass-on-dark relative isolate w-10 h-10 rounded-xl flex items-center justify-center border border-white/10"
               aria-label="E-Mail"
             >
+              <GlassSlot kind="button" live />
               <Mail className="w-4 h-4 text-primary" />
             </a>
             <LanguageSwitcher />
           </div>
 
           {/* Desktop: unified glass pill */}
-          <div className="hidden lg:flex items-center gap-3 bg-[#151a21] border border-[#39414b] rounded-full px-4 py-1.5">
+          <div data-glass-host="" className="relative isolate hidden lg:flex items-center gap-3 bg-[#151a21] border border-[#39414b] rounded-full px-4 py-1.5">
+            <GlassSlot kind="card" live />
             <a href="tel:0201707060" className="flex items-center gap-3 group">
               <div className="flex flex-col items-end leading-none gap-[2px]">
                 <span className="text-[9px] font-black text-white/40 tracking-widest uppercase">24/7 Erreichbar</span>
@@ -331,13 +345,16 @@ export function Layout({ children }: { children: ReactNode }) {
               role="dialog"
               aria-modal="true"
               aria-label="Navigation"
-              className="taxi-drawer fixed top-0 left-0 z-[110] flex flex-col"
+              data-glass-host=""
+              className="taxi-drawer isolate fixed top-0 left-0 z-[110] flex flex-col"
             >
+              <GlassSlot kind="card" live />
               <div className="taxi-drawer-top">
                 <Link href="/" onClick={() => setIsMobileMenuOpen(false)}>
                   <BrandLogo sizes="78px" className="w-[78px]" />
                 </Link>
-                <button data-menu-close data-track="menu_close" aria-label="Menü schließen" onClick={() => setIsMobileMenuOpen(false)} className="taxi-drawer-close">
+                <button data-menu-close data-track="menu_close" aria-label="Menü schließen" onClick={() => setIsMobileMenuOpen(false)} data-glass-host="" className="taxi-drawer-close glass-press glass-on-dark relative isolate">
+                  <GlassSlot kind="button" />
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -382,14 +399,16 @@ export function Layout({ children }: { children: ReactNode }) {
               </nav>
 
               <div className="taxi-drawer-contact">
-                <button data-track="faq_menu" onClick={() => scrollToSection("faq")} className="taxi-drawer-faq"><CircleHelp size={16} aria-hidden="true" /><span>FAQ</span></button>
+                <button data-track="faq_menu" onClick={() => scrollToSection("faq")} data-glass-host="" className="taxi-drawer-faq glass-press glass-on-dark relative isolate"><GlassSlot kind="button" /><CircleHelp size={16} aria-hidden="true" /><span>FAQ</span></button>
 
                   <a
                     href="https://wa.me/491711111535"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="taxi-drawer-whatsapp"
+                    data-glass-host=""
+                    className="taxi-drawer-whatsapp glass-press glass-on-dark relative isolate"
                   >
+                    <GlassSlot kind="button" />
                     <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current shrink-0" xmlns="http://www.w3.org/2000/svg">
                       <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
                     </svg>
@@ -398,8 +417,10 @@ export function Layout({ children }: { children: ReactNode }) {
                 {/* Telefon: volle Breite */}
                 <a
                   href="tel:0201707060"
-                  className="taxi-drawer-phone"
+                  data-glass-host=""
+                  className="taxi-drawer-phone glass-press relative isolate"
                 >
+                  <GlassSlot kind="tinted" />
                   <span className="taxi-drawer-phone-icon"><Phone size={20} aria-hidden="true" /></span>
                   <span><small>Taxi B&amp;B · 24/7</small><strong>0201 707060</strong></span>
                   <ArrowUpRight size={18} aria-hidden="true" />
@@ -427,10 +448,12 @@ export function Layout({ children }: { children: ReactNode }) {
               </div>
               <p className="text-muted-foreground max-w-sm leading-relaxed text-sm mb-6">{t("footer_desc")}</p>
               <div className="flex gap-3">
-                <a href="mailto:taxibb@outlook.com" aria-label="E-Mail an Taxi B&B" className="p-3 bg-white/5 rounded-xl hover:text-primary transition-colors border border-white/5">
+                <a href="mailto:taxibb@outlook.com" aria-label="E-Mail an Taxi B&B" data-glass-host="" className="glass-on-dark glass-press relative isolate p-3 rounded-xl hover:text-primary transition-colors">
+                  <GlassSlot kind="button" />
                   <Mail className="w-5 h-5" />
                 </a>
-                <a href="tel:0201707060" aria-label="Taxi B&B anrufen" className="p-3 bg-white/5 rounded-xl hover:text-primary transition-colors border border-white/5">
+                <a href="tel:0201707060" aria-label="Taxi B&B anrufen" data-glass-host="" className="glass-on-dark glass-press relative isolate p-3 rounded-xl hover:text-primary transition-colors">
+                  <GlassSlot kind="button" />
                   <Phone className="w-5 h-5" />
                 </a>
                 <a
@@ -438,8 +461,10 @@ export function Layout({ children }: { children: ReactNode }) {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Taxi B&B auf Instagram folgen"
-                  className="p-3 bg-white/5 rounded-xl hover:text-primary transition-colors border border-white/5"
+                  data-glass-host=""
+                  className="glass-on-dark glass-press relative isolate p-3 rounded-xl hover:text-primary transition-colors"
                 >
+                  <GlassSlot kind="button" />
                   <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
                     <circle cx="12" cy="12" r="4"/>
@@ -451,8 +476,10 @@ export function Layout({ children }: { children: ReactNode }) {
                 href="https://www.instagram.com/taxiessenbb"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 mt-4 px-4 py-2 rounded-xl border border-white/10 bg-white/5 hover:border-primary/50 hover:text-primary transition-colors text-xs font-bold uppercase tracking-widest text-muted-foreground"
+                data-glass-host=""
+                className="glass-on-dark glass-press relative isolate inline-flex items-center gap-2 mt-4 px-4 py-2 rounded-xl hover:text-primary transition-colors text-xs font-bold uppercase tracking-widest"
               >
+                <GlassSlot kind="button" />
                 <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
                   <circle cx="12" cy="12" r="4"/>

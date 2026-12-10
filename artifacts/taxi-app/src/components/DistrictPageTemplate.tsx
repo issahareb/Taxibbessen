@@ -1,3 +1,4 @@
+import { GlassSlot } from "@/components/glass";
 import { Children, isValidElement, useEffect, useState, type ReactElement, type ReactNode } from "react";
 import { Link } from "wouter";
 import { Layout } from "@/components/Layout";
@@ -94,7 +95,8 @@ function useActiveSection(ids: string[]) {
 
 function RoutePanel({ inDistrict, stops }: { inDistrict: string; stops: string[] }) {
   return (
-    <div className="district-route relative rounded-[28px] p-6 sm:p-8">
+    <div data-glass-host="" className="isolate district-route relative rounded-[28px] p-6 sm:p-8">
+      <GlassSlot kind="card" />
       <div className="flex items-center justify-between mb-7">
         <span className="text-[11px] font-black uppercase tracking-[0.3em] text-white/45">Beliebte Ziele</span>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/10 px-2.5 py-1 text-[11px] font-bold text-emerald-300">
@@ -223,8 +225,9 @@ export function DistrictPageTemplate({
                 <div className="flex flex-wrap gap-3 mb-10">
                   <a
                     href="tel:0201707060"
-                    className="inline-flex min-h-13 items-center justify-center gap-2.5 bg-primary text-primary-foreground font-bold px-6 py-3.5 rounded-full hover:shadow-[0_0_32px_rgba(255,193,7,0.4)] transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    data-glass-host="" className="isolate relative glass-press inline-flex min-h-13 items-center justify-center gap-2.5 bg-primary text-primary-foreground font-bold px-6 py-3.5 rounded-full hover:shadow-[0_0_32px_rgba(255,193,7,0.4)] transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                   >
+                    <GlassSlot kind="tinted" />
                     <Phone className="w-4 h-4" />
                     0201 707060
                   </a>
@@ -395,8 +398,9 @@ export function DistrictPageTemplate({
               <div className="flex flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row">
                 <a
                   href="tel:0201707060"
-                  className="inline-flex items-center justify-center gap-3 whitespace-nowrap bg-primary text-primary-foreground font-black px-8 py-5 rounded-full hover:shadow-[0_0_36px_rgba(255,193,7,0.45)] transition-shadow text-lg tracking-wide focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  data-glass-host="" className="isolate relative glass-press inline-flex items-center justify-center gap-3 whitespace-nowrap bg-primary text-primary-foreground font-black px-8 py-5 rounded-full hover:shadow-[0_0_36px_rgba(255,193,7,0.45)] transition-shadow text-lg tracking-wide focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 >
+                  <GlassSlot kind="tinted" />
                   <Phone className="w-5 h-5" />
                   0201 707060
                 </a>

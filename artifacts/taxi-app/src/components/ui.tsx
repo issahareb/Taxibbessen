@@ -2,6 +2,7 @@ import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
 import { cn } from "@/lib/utils"
 import { Loader2 } from "lucide-react"
+import { GlassSlot } from "@/components/glass"
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'default' | 'secondary' | 'outline' | 'ghost' | 'danger';
@@ -26,6 +27,11 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       icon: "h-12 w-12 justify-center rounded-xl",
     }
     const Component = asChild ? Slot : "button"
+    // Liquid Glass: gelbe Knöpfe als getöntes Glas, alle anderen als klares Glas (nachgeladen).
+    const glass = <GlassSlot kind={variant === "default" || variant === "danger" ? "tinted" : "button"} />
+    const content = asChild && React.isValidElement<{ children?: React.ReactNode }>(children)
+      ? React.cloneElement(children, undefined, glass, children.props.children)
+      : <>{glass}{isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{children}</>
 
     return (
       <Component
@@ -33,15 +39,16 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         disabled={asChild ? undefined : isLoading || disabled}
         aria-disabled={asChild && (isLoading || disabled) ? true : undefined}
         className={cn(
-          "inline-flex items-center justify-center text-center leading-snug transition-[background-color,color,border-color,transform] duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 motion-safe:active:scale-[0.98]",
+          "glass-press relative isolate inline-flex items-center justify-center text-center leading-snug transition-[background-color,color,border-color,transform] duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 motion-safe:active:scale-[0.98]",
+          variant !== "default" && variant !== "danger" && "glass-on-dark",
           variants[variant],
           sizes[size],
           className
         )}
+        data-glass-host=""
         {...props}
       >
-        {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-        {children}
+        {content}
       </Component>
     )
   }

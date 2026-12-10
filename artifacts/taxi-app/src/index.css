@@ -204,3 +204,38 @@ body::before {
 .district-prose a { color: #ffc107; text-decoration: underline; text-decoration-color: rgba(255,193,7,.35); text-underline-offset: 3px; transition: text-decoration-color .2s; }
 .district-prose a:hover { text-decoration-color: #ffc107; }
 .district-cta-glow { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 70% 90% at 15% 100%, rgba(255,193,7,.10) 0%, rgba(255,193,7,.05) 35%, rgba(255,193,7,.015) 65%, transparent 100%); }
+
+/* ── Liquid Glass ──────────────────────────────────────────────────────────────
+   Hosts (data-glass-host) tragen bis zum ersten Glasbild und dauerhaft ohne WebGL2
+   diese CSS-Optik. Sobald das Glas zeichnet (data-glass-ready), blendet die
+   Bibliothek Hintergrund, Rahmen und Schatten des Hosts selbst aus. */
+[data-glass-host] { -webkit-tap-highlight-color: transparent; }
+
+/* Knöpfe: Druckfeedback, solange das Glas es noch nicht übernimmt. */
+.glass-press { outline: none; }
+.glass-press:not([data-glass-ready]) { transition: transform .18s cubic-bezier(.2,.8,.2,1), background-color .18s; }
+.glass-press:not([data-glass-ready]):active { transform: scale(.97); }
+.glass-press:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 3px; }
+.glass-press:disabled, .glass-press[aria-disabled="true"] { cursor: not-allowed; opacity: .45; }
+[data-glass-host].glass-on-dark:not([data-glass-ready]) { background: rgba(23, 29, 37, .78); border: 1px solid rgba(255, 255, 255, .22); box-shadow: none; }
+[data-glass-host].glass-on-dark { color: #fff; }
+[data-glass-host].glass-on-dark[data-glass-tone="light"] { color: #11151b; }
+
+/* Karten (Anfrageformular, Kontaktbereich). */
+.glass-card:not([data-glass-ready]) { background: rgba(21, 26, 33, .62); border: 1px solid rgba(255, 255, 255, .14); box-shadow: 0 12px 32px #0003; -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); }
+
+/* Eingabefelder: das Feld ist durchsichtig, die Fläche darunter ist aus Glas. */
+.glass-field { border-radius: .75rem; }
+.glass-field:not([data-glass-ready]) { background: rgba(0, 0, 0, .3); border: 1px solid rgba(255, 255, 255, .25); }
+.glass-field:focus-within { outline: 2px solid hsl(var(--primary) / .7); outline-offset: 1px; }
+.glass-field > input, .glass-field > textarea { background: transparent; }
+
+/* Aufklappende Listen (Adressvorschläge). */
+.glass-popup:not([data-glass-ready]) { background: rgba(20, 22, 28, .92); border: 1px solid rgba(255, 255, 255, .2); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, .6); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-press:not([data-glass-ready]) { transition: none; }
+  .glass-press:not([data-glass-ready]):active { transform: none; }
+}
+/* Glas skaliert seine Hosts selbst; die CSS-Hebung darf nicht dagegen arbeiten. */
+.contact-action[data-glass-ready]:hover { transform: none; }
