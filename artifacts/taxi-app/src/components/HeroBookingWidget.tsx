@@ -1,4 +1,5 @@
 import { useState, useRef, useMemo, useEffect } from "react";
+import { Button } from "@/components/ui";
 import {
   Phone,
   Mail,
@@ -11,23 +12,16 @@ import {
   CalendarClock,
   Users,
   MessageSquare,
-  ArrowLeft,
-  Loader2,
-  Send,
 } from "lucide-react";
-import { m as motion, AnimatePresence } from "framer-motion";
+import { m as motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useCreateBooking } from "@/hooks/use-bookings";
 import { AddressField } from "@/components/AddressField";
 import { inferRideServices } from "@/lib/ride-services";
-import { GlassButton, GlassCard, GlassField, GlassLens, GlassSelect, warmGlass } from "@/components/glass";
 
 type Mode = "text" | "auswahl";
 
 /** Wert im Zeit-Auswahlfeld, der das freie Datumsfeld einblendet. */
 const CUSTOM_TIME = "custom";
-
-/** Wert im Glas-Auswahlfeld für "Zeit telefonisch abstimmen" (im Formularzustand leer). */
-const PHONE_TIME = "phone";
 
 /** Placeholder for the free-text tab, which has no address fields of its own. */
 const NOT_SPECIFIED = "Nicht angegeben";
@@ -65,6 +59,8 @@ function buildTimeSlots(): { value: string; label: string }[] {
 }
 
 export function HeroBookingWidget() {
+  const reducedMotion = useReducedMotion();
+
   const [mode, setMode] = useState<Mode>("text");
   const createBooking = useCreateBooking(mode === "text" ? "text" : "ride");
 
@@ -183,11 +179,12 @@ export function HeroBookingWidget() {
     }
   };
 
-  // Die Felder liegen in einer GlassField-Fläche; das Feld selbst bleibt durchsichtig.
   const fieldIcon =
-    "relative w-full h-12 pl-11 pr-4 rounded-xl bg-transparent border-0 text-white placeholder:text-white/60 text-sm focus:outline-none";
+    "w-full h-12 pl-11 pr-4 rounded-xl bg-black/30 border border-white/25 text-white placeholder:text-white/60 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/40 transition-all";
   const textarea =
-    "relative block w-full px-4 py-3.5 rounded-xl bg-transparent border-0 text-white placeholder:text-white/60 text-sm focus:outline-none resize-none leading-relaxed";
+    "w-full px-4 py-3.5 rounded-xl bg-black/30 border border-white/25 text-white placeholder:text-white/60 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/40 transition-all resize-none leading-relaxed";
+  const select =
+    "w-full h-12 pl-11 pr-9 rounded-xl bg-black/30 border border-white/25 text-white text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/40 transition-all";
   const sectionLabel =
     "text-[10px] font-black uppercase tracking-[0.28em] text-white/45 mb-2.5";
 
@@ -201,18 +198,23 @@ export function HeroBookingWidget() {
       className="w-full space-y-3"
     >
       {/* Translucent shell reveals the taxi motion; controls retain their own contrast. */}
-      <GlassCard className="rounded-3xl" onPointerEnter={warmGlass} onFocusCapture={warmGlass}>
+      <div className="taxi-surface rounded-3xl overflow-hidden" style={{ background: "rgba(21, 26, 33, 0.62)" }}>
 
         {!submitted && (
           <div className="px-3 pt-3 sm:px-5 sm:pt-5">
             <div
               role="tablist"
               aria-label="Art der Anfrage"
-              data-glass-host=""
-              className="relative isolate grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-black/30 p-1"
+              className="relative isolate grid grid-cols-2 rounded-2xl border border-white/10 bg-black/30 p-1"
             >
-              {/* Die Auswahl gleitet als Glaslinse von Reiter zu Reiter und vergrößert, was sie überquert. */}
-              <GlassLens value={mode} />
+              <div aria-hidden="true" className="pointer-events-none absolute inset-1">
+                <motion.div
+                  className="h-full w-1/2 rounded-xl bg-primary shadow-sm"
+                  initial={false}
+                  animate={{ x: mode === "text" ? "0%" : "100%" }}
+                  transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 380, damping: 32 }}
+                />
+              </div>
               {([
                 { key: "text", label: "Kontakt", Icon: MessageSquare },
                 { key: "auswahl", label: "Fahrt anfragen", Icon: CalendarClock },
@@ -236,17 +238,10 @@ export function HeroBookingWidget() {
                       selectMode(next);
                       tabRefs.current[next]?.focus();
                     }}
-                    className={`relative flex min-h-12 min-w-0 cursor-pointer select-none items-center justify-center gap-2 rounded-xl px-2 py-3 text-center text-xs font-semibold transition-colors duration-200 motion-reduce:transition-none [[data-glass-moving]_&]:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:text-sm ${active ? "text-black [[data-glass-traveling]_&]:text-white/75" : "text-white/75 hover:text-white"}`}
+                    className={`relative z-10 flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl px-2 py-3 text-center text-xs font-semibold transition-colors duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:text-sm ${active ? "text-black" : "text-white/75 hover:text-white"}`}
                   >
-                    {active && (
-                      <span
-                        aria-hidden="true"
-                        data-glass-highlight=""
-                        className="absolute inset-0 rounded-xl bg-primary shadow-sm [[data-glass-moving]_&]:opacity-0"
-                      />
-                    )}
-                    <Icon aria-hidden="true" className="relative z-20 h-4 w-4 shrink-0" strokeWidth={1.8} />
-                    <span className="relative z-20">{label}</span>
+                    <Icon aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.8} />
+                    <span>{label}</span>
                   </button>
                 );
               })}
@@ -292,15 +287,15 @@ export function HeroBookingWidget() {
 
                 {mode === "text" ? (
                   /* Kurze Kontaktanfrage: ein Feld für Telefon oder E-Mail. */
-                  <div className="space-y-3"><GlassField><textarea
+                  <div className="space-y-3"><textarea
                     aria-label="Ihre Nachricht"
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     rows={4}
                     placeholder="Ihre Frage oder Ihr Fahrtwunsch"
                     className={textarea}
-                  /></GlassField>
-                    <GlassField>
+                  />
+                    <div className="relative">
                       {contactValue.includes("@")
                         ? <Mail className="absolute left-4 top-4 w-4 h-4 text-white/50 pointer-events-none" aria-hidden="true" />
                         : <Phone className="absolute left-4 top-4 w-4 h-4 text-white/50 pointer-events-none" aria-hidden="true" />}
@@ -321,7 +316,7 @@ export function HeroBookingWidget() {
                         placeholder="Telefonnummer / E-Mail"
                         className={fieldIcon}
                       />
-                    </GlassField>
+                    </div>
                     {contactTouched && !textContactValid && (
                       <p id="hero-contact-error" className="text-xs text-red-300" role="status">
                         Bitte geben Sie eine gültige Telefonnummer oder E-Mail-Adresse ein.
@@ -353,31 +348,42 @@ export function HeroBookingWidget() {
                           icon={Flag}
                           inputClassName={fieldIcon}
                         />
-                        <div className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-2.5">
-                          <GlassSelect
-                            label="Abholzeit"
-                            icon={Clock}
-                            value={timeSlot || PHONE_TIME}
-                            onValueChange={(next) => setTimeSlot(next === PHONE_TIME ? "" : next)}
-                            options={[
-                              { value: PHONE_TIME, label: "Zeit telefonisch abstimmen", short: "Zeit klären" },
-                              ...timeSlots,
-                              { value: CUSTOM_TIME, label: "Späterer Termin…" },
-                            ]}
-                          />
-                          <GlassSelect
-                            label="Personenanzahl"
-                            icon={Users}
-                            value={passengers}
-                            onValueChange={setPassengers}
-                            options={[
-                              ...[1, 2, 3, 4, 5, 6, 7].map((count) => ({
-                                value: String(count),
-                                label: `${count} ${count === 1 ? "Person" : "Personen"}`,
-                              })),
-                              { value: "8", label: "8 oder mehr", short: "8+ Personen" },
-                            ]}
-                          />
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <div className="relative">
+                            <Clock className="absolute left-3.5 top-3.5 h-4 w-4 text-white/55 pointer-events-none z-10" />
+                            <select
+                              value={timeSlot}
+                              onChange={(e) => setTimeSlot(e.target.value)}
+                              aria-label="Abholzeit"
+                              className={select}
+                            >
+                              <option value="">Zeit telefonisch abstimmen</option>
+                              {timeSlots.map((slot) => (
+                                <option key={slot.value} value={slot.value}>
+                                  {slot.label}
+                                </option>
+                              ))}
+                              <option value={CUSTOM_TIME}>Späterer Termin…</option>
+                            </select>
+                            <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-white/50 text-[10px]">▼</span>
+                          </div>
+                          <div className="relative">
+                            <Users className="absolute left-3.5 top-3.5 h-4 w-4 text-white/55 pointer-events-none z-10" />
+                            <select
+                              value={passengers}
+                              onChange={(e) => setPassengers(e.target.value)}
+                              aria-label="Personenanzahl"
+                              className={select}
+                            >
+                              {[1, 2, 3, 4, 5, 6, 7].map((count) => (
+                                <option key={count} value={String(count)}>
+                                  {count} {count === 1 ? "Person" : "Personen"}
+                                </option>
+                              ))}
+                              <option value="8">8 oder mehr</option>
+                            </select>
+                            <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-white/50 text-[10px]">▼</span>
+                          </div>
                         </div>
 
                         {/* Freier Termin: erlaubt Vorbestellungen beliebig weit
@@ -390,7 +396,7 @@ export function HeroBookingWidget() {
                             transition={{ duration: 0.25 }}
                             className="overflow-hidden"
                           >
-                            <GlassField className="mt-0.5">
+                            <div className="relative pt-0.5">
                               <CalendarClock className="absolute left-3.5 top-4 h-4 w-4 text-white/55 pointer-events-none z-10" />
                               <input
                                 type="datetime-local"
@@ -400,26 +406,18 @@ export function HeroBookingWidget() {
                                 aria-label="Datum und Uhrzeit der Fahrt"
                                 className={fieldIcon}
                               />
-                            </GlassField>
+                            </div>
                           </motion.div>
                         )}
                       </div>
                     </div>}
                     {step === 2 && <div className="space-y-4">
-                    <GlassButton
-                      size="sm"
-                      onClick={() => setStep(1)}
-                      icon={<ArrowLeft aria-hidden="true" />}
-                      iconPosition="start"
-                      className="glass-on-dark"
-                    >
-                      Fahrt ändern
-                    </GlassButton>
+                    <button type="button" onClick={() => setStep(1)} className="text-primary text-sm">← Fahrt ändern</button>
                     <p className="text-white/70 text-sm">{pickup} → {destination}</p>
                     {/* ── Anmerkungen ── */}
                     <div>
                       <p className={sectionLabel}>Besondere Anmerkungen</p>
-                      <GlassField>
+                      <div className="relative">
                         <MessageSquare className="absolute left-3.5 top-3.5 h-4 w-4 text-white/55 pointer-events-none" />
                         <textarea
                           value={message}
@@ -428,7 +426,7 @@ export function HeroBookingWidget() {
                           placeholder="z. B. Kindersitz, Rollator, viel Gepäck (optional)"
                           className={`${textarea} pl-11`}
                         />
-                      </GlassField>
+                      </div>
                     </div>
 
                     {/* ── Kontakt ── */}
@@ -436,7 +434,7 @@ export function HeroBookingWidget() {
                       <p className={sectionLabel}>Kontakt</p>
                       <div className="space-y-2.5">
                         <div className="grid grid-cols-2 gap-2.5">
-                          <GlassField>
+                          <div className="relative">
                             <User className="absolute left-3.5 top-3.5 h-4 w-4 text-white/55 pointer-events-none" />
                             <input
                               type="text"
@@ -446,8 +444,8 @@ export function HeroBookingWidget() {
                               autoComplete="given-name"
                               className={fieldIcon}
                             />
-                          </GlassField>
-                          <GlassField>
+                          </div>
+                          <div className="relative">
                             <User className="absolute left-3.5 top-3.5 h-4 w-4 text-white/55 pointer-events-none" />
                             <input
                               type="text"
@@ -457,9 +455,9 @@ export function HeroBookingWidget() {
                               autoComplete="family-name"
                               className={fieldIcon}
                             />
-                          </GlassField>
+                          </div>
                         </div>
-                        <GlassField>
+                        <div className="relative">
                           <Phone className="absolute left-3.5 top-3.5 h-4 w-4 text-white/55 pointer-events-none" />
                           <input
                             type="tel"
@@ -469,8 +467,8 @@ export function HeroBookingWidget() {
                             autoComplete="tel"
                             className={fieldIcon}
                           />
-                        </GlassField>
-                        <GlassField>
+                        </div>
+                        <div className="relative">
                           <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-white/55 pointer-events-none" />
                           <input
                             type="email"
@@ -480,7 +478,7 @@ export function HeroBookingWidget() {
                             autoComplete="email"
                             className={fieldIcon}
                           />
-                        </GlassField>
+                        </div>
                       </div>
                     </div>
                   </div>}
@@ -493,50 +491,44 @@ export function HeroBookingWidget() {
                     <span>Fehler beim Senden. Bitte rufen Sie uns direkt an.</span>
                   </div>
                 )}
-                <GlassButton
+                <Button
                   type="submit"
-                  material="tinted"
                   size="lg"
                   disabled={!valid || createBooking.isPending}
-                  aria-busy={createBooking.isPending || undefined}
-                  icon={createBooking.isPending ? <Loader2 aria-hidden="true" className="animate-spin" /> : <Send aria-hidden="true" />}
-                  className="w-full rounded-xl bg-primary text-black"
+                  className="w-full text-sm font-semibold"
+                  isLoading={createBooking.isPending}
                 >
                   {createBooking.isPending ? "Wird gesendet…" : mode === "auswahl" && step === 1 ? "Weiter" : mode === "text" ? "Nachricht senden" : "Fahrt anfragen"}
-                </GlassButton>
+                </Button>
 
               </motion.form>
             )}
           </AnimatePresence>
 
         </div>
-      </GlassCard>
+      </div>
 
       {/* CTA-Buttons: Anrufen + WhatsApp */}
       <div className="grid grid-cols-2 gap-2.5">
-        <GlassButton asChild size="lg">
-          <a
-            id="hero-call-cta"
-            data-track="phone_hero" href="tel:0201707060"
-            className="glass-on-dark w-full rounded-xl"
-          >
-            <Phone aria-hidden="true" className="text-primary" />
-            <span>Jetzt anrufen</span>
-          </a>
-        </GlassButton>
-        <GlassButton asChild size="lg">
+        <a
+          id="hero-call-cta"
+          data-track="phone_hero" href="tel:0201707060"
+          className="contact-compact"
+        >
+          <Phone className="relative w-4 h-4 shrink-0 text-primary" />
+          <span className="relative">Jetzt anrufen</span>
+        </a>
         <a
           data-track="whatsapp_hero" href="https://wa.me/491711111535"
           target="_blank"
           rel="noopener noreferrer"
-          className="glass-on-dark w-full rounded-xl"
+          className="contact-compact"
         >
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="fill-[#25D366]" xmlns="http://www.w3.org/2000/svg">
+          <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0 fill-[#25D366]" xmlns="http://www.w3.org/2000/svg">
             <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
           </svg>
           <span>WhatsApp</span>
         </a>
-        </GlassButton>
       </div>
     </motion.div>
   );

@@ -1,4 +1,3 @@
-import { GlassSlot } from "@/components/glass";
 import { usePageMeta } from "@/hooks/use-page-meta";
 import { getPageMeta } from "@/page-meta-manifest";
 import { Layout } from "@/components/Layout";
@@ -219,15 +218,13 @@ export default function UeberUns() {
           </section>
 
           <Reveal>
-            <section data-glass-host="" className="isolate relative rounded-2xl border border-primary/20 bg-primary/5 p-7 sm:p-9">
-              <GlassSlot kind="card" />
+            <section className="rounded-2xl border border-primary/20 bg-primary/5 p-7 sm:p-9">
               <h2 className="text-xl sm:text-2xl font-display font-bold mb-3">Fahrt oder Leistung anfragen</h2>
               <p className="text-sm sm:text-base text-muted-foreground leading-relaxed mb-6">
                 Nennen Sie Abholort, Ziel, gewünschten Zeitpunkt, Personenzahl und besondere Anforderungen. Verfügbarkeit, Fahrzeug und Preis werden anschließend bestätigt.
               </p>
               <div className="flex flex-col sm:flex-row gap-3">
-                <a href="tel:0201707060" data-glass-host="" className="isolate relative glass-press inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground font-bold px-5 py-3">
-                  <GlassSlot kind="tinted" />
+                <a href="tel:0201707060" className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground font-bold px-5 py-3">
                   <Phone className="w-4 h-4" />
                   {BUSINESS.telephoneDisplay}
                 </a>

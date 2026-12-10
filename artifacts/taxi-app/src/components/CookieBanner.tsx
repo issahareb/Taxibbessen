@@ -1,4 +1,3 @@
-import { GlassSlot } from "@/components/glass";
 import { useState, useEffect } from "react";
 import { m as motion, AnimatePresence } from "framer-motion";
 import { Cookie, X, CheckCircle } from "lucide-react";
@@ -42,8 +41,7 @@ export function CookieBanner() {
           transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
           className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:bottom-6 sm:max-w-sm z-[9999]"
         >
-          <div data-glass-host="" className="relative isolate bg-[hsl(220,18%,10%)] border border-white/[0.12] rounded-2xl shadow-2xl shadow-black/60 p-5">
-            <GlassSlot kind="card" />
+          <div className="relative bg-[hsl(220,18%,10%)] border border-white/[0.12] rounded-2xl shadow-2xl shadow-black/60 p-5 overflow-hidden">
             {/* Decorative yellow top bar */}
             <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-yellow-500/0 via-yellow-400/80 to-yellow-500/0" />
 
@@ -73,18 +71,14 @@ export function CookieBanner() {
             <div className="flex gap-2.5">
               <button
                 onClick={decline}
-                data-glass-host=""
-                className="glass-press glass-on-dark relative isolate flex-1 h-9 rounded-xl border border-white/10 text-xs font-semibold"
+                className="flex-1 h-9 rounded-xl border border-white/10 text-xs font-semibold text-white/50 hover:text-white/70 hover:border-white/20 transition-colors"
               >
-                <GlassSlot kind="button" />
                 Ablehnen
               </button>
               <button
                 onClick={accept}
-                data-glass-host=""
-                className="glass-press relative isolate flex-1 h-9 rounded-xl bg-yellow-400 text-black text-xs font-black uppercase tracking-wide flex items-center justify-center gap-1.5"
+                className="flex-1 h-9 rounded-xl bg-yellow-400 hover:bg-yellow-300 active:bg-yellow-500 text-black text-xs font-black uppercase tracking-wide transition-colors flex items-center justify-center gap-1.5"
               >
-                <GlassSlot kind="tinted" />
                 <CheckCircle className="w-3.5 h-3.5" />
                 Akzeptieren
               </button>

@@ -1,4 +1,3 @@
-import { GlassSlot } from "@/components/glass";
 import { usePageMeta } from "@/hooks/use-page-meta";
 import { getPageMeta } from "@/page-meta-manifest";
 import { Layout } from "@/components/Layout";
@@ -94,9 +93,8 @@ export default function Fahrzeuge() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, margin: "-50px" }}
                   transition={{ duration: 0.55, delay: index * 0.08 }}
-                  data-glass-host="" className="isolate relative overflow-hidden rounded-3xl border border-white/[0.08] bg-white/[0.03] flex flex-col"
+                  className="overflow-hidden rounded-3xl border border-white/[0.08] bg-white/[0.03] flex flex-col"
                 >
-                  <GlassSlot kind="card" />
                   <div className="relative aspect-[4/3] bg-black/20">
                     <img
                       src={`${import.meta.env.BASE_URL}${vehicle.image}`}
@@ -140,8 +138,7 @@ export default function Fahrzeuge() {
             })}
           </div>
 
-          <section data-glass-host="" className="isolate relative mt-14 rounded-3xl border border-white/[0.08] bg-white/[0.03] p-7 sm:p-10">
-            <GlassSlot kind="card" />
+          <section className="mt-14 rounded-3xl border border-white/[0.08] bg-white/[0.03] p-7 sm:p-10">
             <div className="flex flex-col md:flex-row gap-6 md:items-center md:justify-between">
               <div className="max-w-2xl">
                 <div className="flex items-center gap-3 mb-3">
@@ -156,9 +153,8 @@ export default function Fahrzeuge() {
               </div>
               <a
                 href="tel:0201707060"
-                data-glass-host="" className="isolate relative glass-press shrink-0 inline-flex items-center justify-center gap-2 rounded-full bg-primary text-black font-black px-6 py-3.5 hover:shadow-[0_0_24px_rgba(255,193,7,0.4)] transition-shadow"
+                className="shrink-0 inline-flex items-center justify-center gap-2 rounded-full bg-primary text-black font-black px-6 py-3.5 hover:shadow-[0_0_24px_rgba(255,193,7,0.4)] transition-shadow"
               >
-                <GlassSlot kind="tinted" />
                 <Phone className="w-4 h-4" />
                 0201 707060
               </a>

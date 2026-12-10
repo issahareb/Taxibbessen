@@ -7,7 +7,6 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { Layout } from "@/components/Layout";
 import { HeroBookingWidget } from "@/components/HeroBookingWidget";
 import { ContactForm } from "@/components/ContactForm";
-import { GlassSlot } from "@/components/glass";
 import { Button } from "@/components/ui";
 import { Phone, Shield, Sparkles, Navigation, ArrowRight, Mail, Globe, MessageCircle, ChevronDown } from "lucide-react";
 import { m as motion, useInView } from "framer-motion";
@@ -24,10 +23,8 @@ function ServiceCard({ title, sub, index, icon: Icon }: { title: string; sub: st
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: false }}
       transition={{ delay: index * 0.1, duration: 0.6 }}
-      data-glass-host=""
-      className={`${glassCard} p-8 rounded-[24px] group hover:border-primary/40 transition-all cursor-default relative isolate overflow-hidden h-full flex flex-col justify-between`}
+      className={`${glassCard} p-8 rounded-[24px] group hover:border-primary/40 transition-all cursor-default relative overflow-hidden h-full flex flex-col justify-between`}
     >
-      <GlassSlot kind="card" />
       <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-[0.12] transition-opacity translate-x-4 -translate-y-4 pointer-events-none select-none">
         <span className="text-[100px] font-display font-black leading-none">0{index + 1}</span>
       </div>
@@ -185,9 +182,8 @@ function AeoFaktenblock() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-40px" }}
           transition={{ duration: 0.5 }}
-          data-glass-host="" className="relative isolate rounded-2xl border border-white/10 bg-[#151a21] px-6 py-7 sm:px-10 sm:py-9"
+          className="rounded-2xl border border-white/10 bg-[#151a21] px-6 py-7 sm:px-10 sm:py-9"
         >
-          <GlassSlot kind="card" />
           <p className="text-[10px] font-black text-primary/70 uppercase tracking-[0.35em] mb-4">
             Offizielle Informationen · Taxi B&amp;B GmbH
           </p>
@@ -243,9 +239,7 @@ function FAQSection() {
           </h2>
         </motion.div>
 
-        <div data-glass-host="" className="relative isolate max-w-2xl mx-auto rounded-3xl border border-white/10 bg-[#151a21] shadow-[0_8px_32px_rgba(0,0,0,0.28)]">
-          <GlassSlot kind="card" />
-          <div className="relative overflow-hidden rounded-3xl divide-y divide-white/[0.06]">
+        <div className="max-w-2xl mx-auto rounded-3xl border border-white/10 bg-[#151a21] overflow-hidden shadow-[0_8px_32px_rgba(0,0,0,0.28)] divide-y divide-white/[0.06]">
           {FAQ_ITEMS.map((item, idx) => (
             <motion.div
               key={idx}
@@ -289,7 +283,6 @@ function FAQSection() {
               </motion.div>
             </motion.div>
           ))}
-          </div>
         </div>
       </div>
     </section>
@@ -911,9 +904,8 @@ export default function Home() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: false, margin: "-60px" }}
               transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-              data-glass-host="" className="relative isolate max-w-2xl mx-auto rounded-[24px] border border-primary/25 bg-[#151a21] shadow-[0_8px_40px_rgba(0,0,0,0.45)] p-8 sm:p-10 text-center"
+              className="max-w-2xl mx-auto rounded-[24px] border border-primary/25 bg-[#151a21] shadow-[0_8px_40px_rgba(0,0,0,0.45)] p-8 sm:p-10 text-center"
             >
-              <GlassSlot kind="card" />
               {/* Sterne */}
               <div className="flex items-center justify-center gap-1.5 mb-4">
                 {[1,2,3,4].map((n) => (
@@ -943,10 +935,8 @@ export default function Home() {
                 href="https://www.google.com/maps/place/BB+Taxi+Essen,+Menzelstra%C3%9Fe+8-10,+45147+Essen/@51.44145,6.98577,16z/data=!4m6!3m5!1s0x47b8c2c2c2e3a687:0x62c65c2ad983a6f2!8m2!3d51.44145!4d6.98577!16s%2Fg%2F11vd3lt6kg"
                 target="_blank"
                 rel="noopener noreferrer"
-                data-glass-host=""
-                className="glass-press relative isolate inline-flex min-h-12 items-center gap-2.5 bg-primary text-black font-semibold text-sm px-6 py-3 rounded-xl"
+                className="inline-flex min-h-12 items-center gap-2.5 bg-primary text-black font-semibold text-sm px-6 py-3 rounded-xl hover:bg-primary/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
-                <GlassSlot kind="tinted" />
                 <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
                   <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
@@ -984,14 +974,13 @@ export default function Home() {
                     className="w-full h-full object-cover transition-all duration-1000"
                   />
                 </div>
-                <div data-glass-host="" className="isolate absolute -bottom-8 -right-6 lg:-right-10 w-44 h-44 rounded-[28px] p-6 flex flex-col justify-end shadow-2xl"
+                <div className="absolute -bottom-8 -right-6 lg:-right-10 w-44 h-44 rounded-[28px] p-6 flex flex-col justify-end shadow-2xl"
                   style={{
                     background: "rgba(255,255,255,0.08)",
                     border: "1px solid rgba(255,255,255,0.18)",
                     boxShadow: "0 8px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.15)",
                   }}
                 >
-                  <GlassSlot kind="card" />
                   <span className="text-5xl font-display font-black leading-none mb-1" style={{ color: "#FFC107" }}>30+</span>
                   <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: "#FFC107CC" }}>Jahre Erfahrung</span>
                 </div>
@@ -1003,9 +992,8 @@ export default function Home() {
                 whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: false }}
                 transition={{ duration: 0.8 }}
-                data-glass-host="" className="relative isolate rounded-[24px] border border-white/[0.1] bg-[#151a21] shadow-[0_8px_32px_rgba(0,0,0,0.4)] p-8 lg:p-12"
+                className="rounded-[24px] border border-white/[0.1] bg-[#151a21] shadow-[0_8px_32px_rgba(0,0,0,0.4)] p-8 lg:p-12"
               >
-                <GlassSlot kind="card" />
                 <span className="text-[11px] font-black text-primary uppercase tracking-[0.45em] mb-6 block">
                   {t("story_pre")}
                 </span>
@@ -1031,8 +1019,7 @@ export default function Home() {
             <div className="w-full h-full" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, rgba(255,193,7,0.4) 1px, transparent 0)", backgroundSize: "32px 32px" }} />
           </div>
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-            <div data-glass-host="" className="relative isolate inline-block rounded-[24px] border border-white/[0.1] bg-[#151a21] shadow-[0_8px_32px_rgba(0,0,0,0.4)] p-8 lg:p-12 mb-10 max-w-full">
-            <GlassSlot kind="card" />
+            <div className="inline-block rounded-[24px] border border-white/[0.1] bg-[#151a21] shadow-[0_8px_32px_rgba(0,0,0,0.4)] p-8 lg:p-12 mb-10 max-w-full">
             {/* Semantic section heading */}
             <h2 className="text-[11px] font-black text-primary uppercase tracking-[0.45em] mb-5 block">
               Anfrage &amp; Kontakt
@@ -1063,17 +1050,17 @@ export default function Home() {
             </p>
             </div>
             <div className="contact-actions" aria-label="Kontaktmöglichkeiten">
-              <a href="tel:0201707060" data-track="phone_contact" data-glass-host="" className="contact-action contact-action-primary glass-press relative isolate">
-                <GlassSlot kind="tinted" /><Phone aria-hidden="true" /><span><strong>Jetzt anrufen</strong><small>0201 707060 · rund um die Uhr</small></span><ArrowRight aria-hidden="true" />
+              <a href="tel:0201707060" data-track="phone_contact" className="contact-action contact-action-primary">
+                <Phone aria-hidden="true" /><span><strong>Jetzt anrufen</strong><small>0201 707060 · rund um die Uhr</small></span><ArrowRight aria-hidden="true" />
               </a>
-              <a href="https://wa.me/491711111535" target="_blank" rel="noopener noreferrer" data-track="whatsapp_contact" data-glass-host="" className="contact-action glass-on-dark glass-press relative isolate">
-                <GlassSlot kind="button" /><MessageCircle aria-hidden="true" /><span><strong>WhatsApp</strong><small>Fahrtwunsch schreiben</small></span><ArrowRight aria-hidden="true" />
+              <a href="https://wa.me/491711111535" target="_blank" rel="noopener noreferrer" data-track="whatsapp_contact" className="contact-action">
+                <MessageCircle aria-hidden="true" /><span><strong>WhatsApp</strong><small>Fahrtwunsch schreiben</small></span><ArrowRight aria-hidden="true" />
               </a>
-              <a href="mailto:taxibb@outlook.com" data-track="email_contact" data-glass-host="" className="contact-action glass-on-dark glass-press relative isolate">
-                <GlassSlot kind="button" /><Mail aria-hidden="true" /><span><strong>E-Mail</strong><small>taxibb@outlook.com</small></span><ArrowRight aria-hidden="true" />
+              <a href="mailto:taxibb@outlook.com" data-track="email_contact" className="contact-action">
+                <Mail aria-hidden="true" /><span><strong>E-Mail</strong><small>taxibb@outlook.com</small></span><ArrowRight aria-hidden="true" />
               </a>
-              <a href="#anfrage" data-track="booking_cta" data-glass-host="" className="contact-action glass-on-dark glass-press relative isolate">
-                <GlassSlot kind="button" /><Globe aria-hidden="true" /><span><strong>Online anfragen</strong><small>Fahrtdetails im Formular senden</small></span><ArrowRight aria-hidden="true" />
+              <a href="#anfrage" data-track="booking_cta" className="contact-action">
+                <Globe aria-hidden="true" /><span><strong>Online anfragen</strong><small>Fahrtdetails im Formular senden</small></span><ArrowRight aria-hidden="true" />
               </a>
             </div>
 
@@ -1081,9 +1068,8 @@ export default function Home() {
             {/* Framed like the other content blocks in this section so the
                 form reads as its own block instead of floating bare on the
                 page background. */}
-            <div id="anfrage" data-glass-host="" className="glass-card relative isolate mt-12 max-w-md mx-auto scroll-mt-24 rounded-[28px] border border-white/[0.14] bg-[#151a21] shadow-[0_8px_32px_rgba(0,0,0,0.4)] p-6 sm:p-8">
-              <GlassSlot kind="card" />
-              <p className="relative text-white/70 text-[11px] uppercase font-black tracking-[0.4em] mb-6 text-center">Online anfragen</p>
+            <div id="anfrage" className="mt-12 max-w-md mx-auto scroll-mt-24 rounded-[28px] border border-white/[0.14] bg-[#151a21] shadow-[0_8px_32px_rgba(0,0,0,0.4)] p-6 sm:p-8">
+              <p className="text-white/70 text-[11px] uppercase font-black tracking-[0.4em] mb-6 text-center">Online anfragen</p>
               <ContactForm />
             </div>
           </div>

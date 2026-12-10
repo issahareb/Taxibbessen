@@ -1,4 +1,3 @@
-import { GlassSlot } from "@/components/glass";
 import { useState } from "react";
 import { Link } from "wouter";
 import { Layout } from "@/components/Layout";
@@ -45,9 +44,7 @@ function Reveal({ children, delay = 0, className = "" }: { children: React.React
 function FAQAccordion({ items }: { items: FAQItem[] }) {
   const [openIdx, setOpenIdx] = useState<number | null>(null);
   return (
-    <div data-glass-host="" className="glass-card relative isolate max-w-2xl mx-auto rounded-3xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.28)]">
-      <GlassSlot kind="card" />
-      <div className="relative overflow-hidden rounded-3xl divide-y divide-white/[0.06]">
+    <div className="max-w-2xl mx-auto rounded-3xl border border-white/10 bg-white/[0.06] overflow-hidden shadow-[0_8px_32px_rgba(0,0,0,0.28)] divide-y divide-white/[0.06]">
       {items.map((item, idx) => (
         <div key={idx} className={`transition-colors ${openIdx === idx ? "bg-white/[0.045]" : "hover:bg-white/[0.025]"}`}>
           <button
@@ -74,7 +71,6 @@ function FAQAccordion({ items }: { items: FAQItem[] }) {
           </motion.div>
         </div>
       ))}
-      </div>
     </div>
   );
 }
@@ -112,9 +108,8 @@ export function ServicePageTemplate({
               <div className="flex flex-wrap gap-3">
                 <a
                   href="tel:0201707060"
-                  data-glass-host="" className="isolate relative glass-press inline-flex min-h-12 items-center justify-center gap-2 bg-primary text-primary-foreground font-semibold px-5 py-3 rounded-xl hover:bg-primary/90 transition-colors text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 bg-primary text-primary-foreground font-semibold px-5 py-3 rounded-xl hover:bg-primary/90 transition-colors text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 >
-                  <GlassSlot kind="tinted" />
                   <Phone className="w-4 h-4" />
                   0201 707060
                 </a>
@@ -136,8 +131,7 @@ export function ServicePageTemplate({
             <div className="space-y-12">
               {sections.map((sec, i) => (
                 <Reveal key={i} delay={i * 0.05}>
-                  <div data-glass-host="" className={`isolate relative ${glassCard} rounded-3xl p-8`}>
-                    <GlassSlot kind="card" />
+                  <div className={`${glassCard} rounded-3xl p-8`}>
                     <h2 className="font-display font-black uppercase tracking-tighter text-white mb-4" style={{ fontSize: "clamp(1.2rem,2.5vw,1.8rem)" }}>
                       {sec.h2}
                     </h2>
@@ -216,8 +210,7 @@ export function ServicePageTemplate({
         <section className="py-16 border-t border-white/5">
           <div className="container mx-auto px-4 sm:px-6 lg:px-12">
             <Reveal>
-              <div data-glass-host="" className={`isolate relative ${glassCard} rounded-3xl p-8 sm:p-12 text-center`}>
-                <GlassSlot kind="card" />
+              <div className={`${glassCard} rounded-3xl p-8 sm:p-12 text-center`}>
                 <MapPin className="w-8 h-8 text-primary mx-auto mb-4" />
                 <h2 className="font-display font-black uppercase tracking-tighter text-white mb-3" style={{ fontSize: "clamp(1.5rem,3vw,2.5rem)" }}>
                   Jetzt Taxi bestellen
@@ -228,9 +221,8 @@ export function ServicePageTemplate({
                 <div className="flex flex-wrap justify-center gap-3">
                   <a
                     href="tel:0201707060"
-                    data-glass-host="" className="isolate relative glass-press inline-flex items-center gap-2 bg-primary text-primary-foreground font-black px-8 py-4 rounded-2xl hover:shadow-[0_0_28px_rgba(255,193,7,0.45)] transition-all uppercase tracking-widest text-sm"
+                    className="inline-flex items-center gap-2 bg-primary text-primary-foreground font-black px-8 py-4 rounded-2xl hover:shadow-[0_0_28px_rgba(255,193,7,0.45)] transition-all uppercase tracking-widest text-sm"
                   >
-                    <GlassSlot kind="tinted" />
                     <Phone className="w-4 h-4" />
                     0201 707060
                   </a>
