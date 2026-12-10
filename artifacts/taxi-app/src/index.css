@@ -250,3 +250,11 @@ body::before {
 @media (prefers-reduced-motion: reduce) {
   [data-glass-host] > canvas, :is(.glass-card, .glass-field, .glass-popup, .glass-on-dark)[data-glass-host] { transition: none; }
 }
+
+/* iOS zoomt beim Antippen in jedes Feld mit Schrift unter 16px heran. Auf Touch-Geräten
+   haben Eingabefelder darum mindestens 16px; das Zoomen mit zwei Fingern bleibt erlaubt. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select {
+    font-size: max(16px, 1em);
+  }
+}
