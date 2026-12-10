@@ -1081,7 +1081,7 @@ export default function Home() {
             {/* Framed like the other content blocks in this section so the
                 form reads as its own block instead of floating bare on the
                 page background. */}
-            <div id="anfrage" data-glass-host="" className="relative isolate mt-12 max-w-md mx-auto scroll-mt-24 rounded-[28px] border border-white/[0.14] bg-[#151a21] shadow-[0_8px_32px_rgba(0,0,0,0.4)] p-6 sm:p-8">
+            <div id="anfrage" data-glass-host="" className="glass-card relative isolate mt-12 max-w-md mx-auto scroll-mt-24 rounded-[28px] border border-white/[0.14] bg-[#151a21] shadow-[0_8px_32px_rgba(0,0,0,0.4)] p-6 sm:p-8">
               <GlassSlot kind="card" />
               <p className="relative text-white/70 text-[11px] uppercase font-black tracking-[0.4em] mb-6 text-center">Online anfragen</p>
               <ContactForm />

@@ -98,13 +98,29 @@ function useGlass() {
  * The glass of a host that stays the same element before and after the glass arrives: the
  * layer goes in as the host's first child, so nothing remounts, focus and typing carry on.
  * The host needs `data-glass-host` and a position (`relative`).
+ * Cards are WebGL glass only with a mouse: on phones and tablets they keep their CSS glass
+ * (index.css). The large WebGL surfaces made the forms judder on an iPhone; backdrop-filter is
+ * composited by the browser at no cost.
  */
 export function GlassSlot({ kind }: { kind: GlassKind }) {
   const module = useGlass();
+  const fine = useFinePointer();
+  if (kind === "card" && !fine) return null;
   return module ? <module.KindLayer kind={kind} /> : null;
 }
 
-/** Eine Karte aus Glas. */
+const FINE = "(hover: hover) and (pointer: fine)";
+const subscribeFine = (listener: () => void) => {
+  const query = window.matchMedia(FINE);
+  query.addEventListener("change", listener);
+  return () => query.removeEventListener("change", listener);
+};
+/** Maus statt Finger: nur dort lohnt das große WebGL-Glas. */
+function useFinePointer() {
+  return useSyncExternalStore(subscribeFine, () => window.matchMedia(FINE).matches, () => false);
+}
+
+/** Eine Karte aus Glas: am Computer Liquid Glass, auf dem Handy mattes CSS-Glas. */
 export function GlassCard({ className = "", children, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div data-glass-host="" className={`glass-card relative isolate ${className}`} {...rest}>
@@ -114,14 +130,13 @@ export function GlassCard({ className = "", children, ...rest }: HTMLAttributes<
   );
 }
 
-/** Rahmen für Eingabefelder: Symbol und Feld liegen auf einer Glasfläche. */
+/**
+ * Rahmen für Eingabefelder: Symbol und Feld liegen auf einer matten Fläche. Bewusst ohne
+ * WebGL-Glas: es lag als zweite Glasschicht auf der Glas-Karte, kostete beim Tippen und
+ * Scrollen viel und war kaum zu sehen.
+ */
 export function GlassField({ className = "", children }: { className?: string; children: ReactNode }) {
-  return (
-    <div data-glass-host="" className={`glass-field relative isolate ${className}`}>
-      <GlassSlot kind="field" />
-      {children}
-    </div>
-  );
+  return <div className={`glass-field relative isolate ${className}`}>{children}</div>;
 }
 
 // ── Button ────────────────────────────────────────────────────────────────────

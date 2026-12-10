@@ -226,7 +226,7 @@ body::before {
 
 /* Eingabefelder: das Feld ist durchsichtig, die Fläche darunter ist aus Glas. */
 .glass-field { border-radius: .75rem; }
-.glass-field:not([data-glass-ready]) { background: rgba(0, 0, 0, .3); border: 1px solid rgba(255, 255, 255, .25); }
+.glass-field { background: linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .025)), rgba(0, 0, 0, .28); border: 1px solid rgba(255, 255, 255, .2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12); transition: border-color .2s, background-color .2s; }
 .glass-field:focus-within { outline: 2px solid hsl(var(--primary) / .7); outline-offset: 1px; }
 .glass-field > input, .glass-field > textarea { background: transparent; }
 
@@ -258,3 +258,6 @@ body::before {
     font-size: max(16px, 1em);
   }
 }
+
+/* Der Telefon-Knopf oben leuchtet ruhig statt zu pulsieren. */
+[data-call-passed="true"] .header-call-icon .call-halo-ring { animation: none; opacity: .7; }

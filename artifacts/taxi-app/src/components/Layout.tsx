@@ -268,7 +268,7 @@ export function Layout({ children }: { children: ReactNode }) {
                       : "glass-on-dark bg-transparent border border-white/20"
                   }`}
                 >
-                  <GlassSlot kind={callCtaPassed ? "tinted" : "button"} />
+                  {/* Kein WebGL-Glas: das gelbe Glas verformte sich beim Scrollen und flackerte. */}
                   <span className="call-halo" aria-hidden="true"><span className="call-halo-ring" /></span>
                   <Phone className={`relative w-4 h-4 transition-colors duration-500 ${callCtaPassed ? "text-black" : "text-primary"}`} />
                 </div>
