@@ -239,3 +239,14 @@ body::before {
 }
 /* Glas skaliert seine Hosts selbst; die CSS-Hebung darf nicht dagegen arbeiten. */
 .contact-action[data-glass-ready]:hover { transform: none; }
+
+/* Glass arrives by fading in over the plain surface instead of switching in one frame:
+   the canvas rises while the host's own fill (cleared by the glass once ready) fades out. */
+[data-glass-host] > canvas { transition: opacity .45s ease-out; }
+[data-glass-host]:not([data-glass-ready]) > canvas { opacity: 0; }
+:is(.glass-card, .glass-field, .glass-popup, .glass-on-dark)[data-glass-host] {
+  transition: background-color .45s ease-out, border-color .45s ease-out, box-shadow .45s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-glass-host] > canvas, :is(.glass-card, .glass-field, .glass-popup, .glass-on-dark)[data-glass-host] { transition: none; }
+}

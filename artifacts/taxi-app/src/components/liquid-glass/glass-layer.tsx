@@ -1266,9 +1266,20 @@ export function GlassLayer({
         const b = canvas.getBoundingClientRect()
         if (!(a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom)) return
       }
-      view.repaint = true
-      engine.wake()
+      // Taxi B&B: not on every scroll event. Repainting every glass on every frame of a scroll
+      // made the page judder on phones. The canvas keeps its last picture while the page moves
+      // (the glass and the page behind it go by together); it is painted again once the scroll
+      // has come to rest, one glass at a time (whenSettled), so the end of a scroll is no hitch.
+      clearTimeout(scrollRest)
+      whenSettled(
+        (timer) => (scrollRest = timer),
+        () => {
+          view.repaint = true
+          engine.wake()
+        },
+      )
     }
+    let scrollRest = 0
     if (clear) addEventListener('scroll', onScroll, { passive: true, capture: true })
     engine.add(view)
 
@@ -1281,6 +1292,7 @@ export function GlassLayer({
       host.removeEventListener('glass-measure', dirty)
       mo.disconnect()
       removeEventListener('scroll', onScroll, { capture: true })
+      clearTimeout(scrollRest)
       target.removeEventListener('pointerdown', onDown)
       target.removeEventListener('pointerup', onUp)
       target.removeEventListener('pointercancel', onUp)

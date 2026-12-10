@@ -201,7 +201,7 @@ export function HeroBookingWidget() {
       className="w-full space-y-3"
     >
       {/* Translucent shell reveals the taxi motion; controls retain their own contrast. */}
-      <GlassCard live className="rounded-3xl" onPointerEnter={warmGlass} onFocusCapture={warmGlass}>
+      <GlassCard className="rounded-3xl" onPointerEnter={warmGlass} onFocusCapture={warmGlass}>
 
         {!submitted && (
           <div className="px-3 pt-3 sm:px-5 sm:pt-5">

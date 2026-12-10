@@ -51,17 +51,19 @@ const FIELD: GlassOptics = {
 export type GlassKind = "button" | "tinted" | "card" | "field" | "popup";
 
 /** The glass layer for a host of the given kind. It must be the host's first child. */
-export function KindLayer({ kind, live = false }: { kind: GlassKind; live?: boolean }) {
+// No `live` glass: it reads the page again on every frame, which kept phones busy at rest
+// and made scrolling judder. Glass takes its picture once and again after a scroll.
+export function KindLayer({ kind }: { kind: GlassKind }) {
   switch (kind) {
     case "tinted":
       return <GlassLayer material="tinted" pull />;
     case "card":
-      return <GlassLayer material="clear" tint={0.7} blur={4} live={live} swell={false} optics={CARD} />;
+      return <GlassLayer material="clear" tint={0.7} blur={4} swell={false} optics={CARD} />;
     case "popup":
       return <GlassLayer material="clear" tint={0.7} blur={6} swell={false} optics={CARD} />;
     case "field":
-      return <GlassLayer material="clear" tint={0.55} blur={3.5} live={live} swell={false} optics={FIELD} />;
+      return <GlassLayer material="clear" tint={0.55} blur={3.5} swell={false} optics={FIELD} />;
     default:
-      return <GlassLayer material="clear" tint={0.45} live={live} pull />;
+      return <GlassLayer material="clear" tint={0.45} pull />;
   }
 }

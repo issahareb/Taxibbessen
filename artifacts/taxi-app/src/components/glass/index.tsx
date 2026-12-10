@@ -16,8 +16,8 @@ import { ChevronDown, type LucideIcon } from "lucide-react";
  * Die Glas-Engine (WebGL2) und UI SDK wiegen zusammen etwa 105 KB gzip. Im
  * Einstiegs-Bundle würden sie den mobilen Seitenstart deutlich verlangsamen.
  * Deshalb tragen alle Glasflächen zuerst eine schlichte CSS-Optik (siehe
- * index.css). Das Glas-Modul lädt erst, wenn der Browser untätig ist oder
- * jemand das Formular berührt. Dann setzt <GlassSlot> die Glasschicht als
+ * index.css). Das Glas-Modul lädt, sobald die Seite steht und der Browser kurz Luft
+ * hat, oder bei der ersten Berührung. Dann setzt <GlassSlot> die Glasschicht als
  * erstes Kind in dasselbe Element; nichts wird neu gemountet, Fokus und
  * Eingaben bleiben erhalten. Nur das Select wird gegen die Glas-Variante
  * getauscht. Ohne WebGL2 und im Datensparmodus wird das Modul gar nicht
@@ -76,13 +76,15 @@ export function warmGlass() {
 function scheduleGlass() {
   if (phase !== "idle") return;
   phase = "scheduled";
-  const whenIdle = () => {
-    const idle = (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
-    if (idle) idle(warmGlass, { timeout: 3000 });
-    else window.setTimeout(warmGlass, 1200);
-  };
-  if (document.readyState === "complete") whenIdle();
-  else window.addEventListener("load", whenIdle, { once: true });
+  // As soon as the page has painted and the browser has a breath, not after every image and
+  // the hero video have finished loading (`load` came seconds later on a phone). The first
+  // touch or scroll does not wait for that breath.
+  const idle = (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
+  if (idle) idle(warmGlass, { timeout: 900 });
+  else window.setTimeout(warmGlass, 400);
+  for (const type of ["pointerdown", "touchstart", "scroll", "keydown"] as const) {
+    window.addEventListener(type, warmGlass, { once: true, passive: true });
+  }
 }
 
 function useGlass() {
@@ -97,26 +99,26 @@ function useGlass() {
  * layer goes in as the host's first child, so nothing remounts, focus and typing carry on.
  * The host needs `data-glass-host` and a position (`relative`).
  */
-export function GlassSlot({ kind, live }: { kind: GlassKind; live?: boolean }) {
+export function GlassSlot({ kind }: { kind: GlassKind }) {
   const module = useGlass();
-  return module ? <module.KindLayer kind={kind} live={live} /> : null;
+  return module ? <module.KindLayer kind={kind} /> : null;
 }
 
-/** Eine Karte aus Glas, über bewegtem Hintergrund mit `live`. */
-export function GlassCard({ live = false, className = "", children, ...rest }: HTMLAttributes<HTMLDivElement> & { live?: boolean }) {
+/** Eine Karte aus Glas. */
+export function GlassCard({ className = "", children, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div data-glass-host="" className={`glass-card relative isolate ${className}`} {...rest}>
-      <GlassSlot kind="card" live={live} />
+      <GlassSlot kind="card" />
       {children}
     </div>
   );
 }
 
 /** Rahmen für Eingabefelder: Symbol und Feld liegen auf einer Glasfläche. */
-export function GlassField({ className = "", children, live }: { className?: string; children: ReactNode; live?: boolean }) {
+export function GlassField({ className = "", children }: { className?: string; children: ReactNode }) {
   return (
     <div data-glass-host="" className={`glass-field relative isolate ${className}`}>
-      <GlassSlot kind="field" live={live} />
+      <GlassSlot kind="field" />
       {children}
     </div>
   );

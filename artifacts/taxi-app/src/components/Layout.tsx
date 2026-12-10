@@ -34,7 +34,7 @@ function LanguageSwitcher() {
         aria-label={`${lang.toUpperCase()}: Sprache / Language`}
         aria-expanded={open}
       >
-        <GlassSlot kind="button" live />
+        <GlassSlot kind="button" />
         <Globe className="w-4 h-4 text-primary" />
         <span className="text-[10px] font-black uppercase leading-none text-white/70">{lang.toUpperCase()}</span>
       </button>
@@ -49,7 +49,7 @@ function LanguageSwitcher() {
             data-glass-host=""
             className="glass-popup absolute isolate right-0 mt-3 w-48 rounded-2xl p-1.5 z-[200]"
           >
-            <GlassSlot kind="popup" live />
+            <GlassSlot kind="popup" />
             {LANGUAGES.map((l) => (
               <button
                 key={l}
@@ -205,7 +205,7 @@ export function Layout({ children }: { children: ReactNode }) {
               onClick={() => setIsMobileMenuOpen(true)}
               data-track="menu_open" aria-label="Menü öffnen"
             >
-              <GlassSlot kind="button" live />
+              <GlassSlot kind="button" />
               <Menu className="w-6 h-6" />
             </button>
             <Link href="/"
@@ -218,7 +218,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
           {/* Desktop Pill Nav */}
           <nav data-glass-host="" className={`relative isolate hidden lg:flex items-center gap-1 px-2 py-1.5 rounded-full ${glassClass}`}>
-            <GlassSlot kind="card" live />
+            <GlassSlot kind="card" />
             {navLinks.map((link) => (
               <Link
                 key={link.href}
@@ -268,7 +268,7 @@ export function Layout({ children }: { children: ReactNode }) {
                       : "glass-on-dark bg-transparent border border-white/20"
                   }`}
                 >
-                  <GlassSlot kind={callCtaPassed ? "tinted" : "button"} live />
+                  <GlassSlot kind={callCtaPassed ? "tinted" : "button"} />
                   <span className="call-halo" aria-hidden="true"><span className="call-halo-ring" /></span>
                   <Phone className={`relative w-4 h-4 transition-colors duration-500 ${callCtaPassed ? "text-black" : "text-primary"}`} />
                 </div>
@@ -280,7 +280,7 @@ export function Layout({ children }: { children: ReactNode }) {
               className="glass-press glass-on-dark relative isolate w-10 h-10 rounded-xl flex items-center justify-center border border-white/10"
               aria-label="E-Mail"
             >
-              <GlassSlot kind="button" live />
+              <GlassSlot kind="button" />
               <Mail className="w-4 h-4 text-primary" />
             </a>
             <LanguageSwitcher />
@@ -288,7 +288,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
           {/* Desktop: unified glass pill */}
           <div data-glass-host="" className="relative isolate hidden lg:flex items-center gap-3 bg-[#151a21] border border-[#39414b] rounded-full px-4 py-1.5">
-            <GlassSlot kind="card" live />
+            <GlassSlot kind="card" />
             <a href="tel:0201707060" className="flex items-center gap-3 group">
               <div className="flex flex-col items-end leading-none gap-[2px]">
                 <span className="text-[9px] font-black text-white/40 tracking-widest uppercase">24/7 Erreichbar</span>
@@ -348,7 +348,7 @@ export function Layout({ children }: { children: ReactNode }) {
               data-glass-host=""
               className="taxi-drawer isolate fixed top-0 left-0 z-[110] flex flex-col"
             >
-              <GlassSlot kind="card" live />
+              <GlassSlot kind="card" />
               <div className="taxi-drawer-top">
                 <Link href="/" onClick={() => setIsMobileMenuOpen(false)}>
                   <BrandLogo sizes="78px" className="w-[78px]" />
