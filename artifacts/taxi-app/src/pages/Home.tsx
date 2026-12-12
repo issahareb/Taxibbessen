@@ -1,3 +1,4 @@
+import { mountHero } from "@/lib/hero-motion";
 import { useRef, useEffect, useState } from "react";
 import { usePageMeta } from "@/hooks/use-page-meta";
 import { getPageMeta } from "@/page-meta-manifest";
@@ -191,12 +192,12 @@ export default function Home() {
   }[lang];
   const openRequest = () => window.dispatchEvent(new Event("taxi:request"));
 
-  const imgRef = useRef<HTMLCanvasElement>(null);
-  const sharpOverlayRef = useRef<HTMLImageElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
+
   const servicesRef = useRef<HTMLElement>(null);
   const ctaHeadingRef = useRef<HTMLParagraphElement>(null);
   const ctaInView = useInView(ctaHeadingRef, { amount: 0.3, margin: "0px 0px 5% 0px" });
-  const heroLayerRef = useRef<HTMLDivElement>(null);
+  const heroTrackRef = useRef<HTMLDivElement>(null);
   const storyImgRef = useRef<HTMLCanvasElement>(null);
   const storyLayerRef = useRef<HTMLDivElement>(null);
   const storySectionRef = useRef<HTMLElement>(null);
@@ -226,122 +227,11 @@ export default function Home() {
     requestAnimationFrame(tryScroll);
   }, []);
 
-  // Image-sequence scrubber - bulletproof on iOS Safari, no <video> black-frame issues
-  // Keep the original sharp poster. Frames 1–6 pull the taxi backwards
-  // relative to that still; start the moving sequence at frame 7 instead.
-  const HERO_FIRST_FRAME = 7;
-  const FRAME_COUNT = 97 - HERO_FIRST_FRAME + 1;
-  const framePath = (n: number) =>
-    `${import.meta.env.BASE_URL}hero-frames/frame_${String(n + HERO_FIRST_FRAME - 1).padStart(3, "0")}.jpg`;
-
   useEffect(() => {
-    const canvas = imgRef.current;
-    const heroLayer = heroLayerRef.current;
-    if (!canvas || !phoneViewport || prefersLessMedia()) return;
-
-    let heroTargetOpacity = 1;
-    let paintedIndex = -1;
-    // Hero fades out on its OWN scroll progress - fully decoupled from the
-    // story effect so there is zero coupling / silver-bleed risk.
-    const getHeroOpacity = () => {
-      const servicesEl = servicesRef.current;
-      const servicesTop = servicesEl
-        ? servicesEl.getBoundingClientRect().top + window.scrollY
-        : window.innerHeight * 1.5;
-      const vh = window.innerHeight;
-      return Math.min(Math.max(1 - (window.scrollY - (servicesTop + vh * 0.15)) / (vh * 0.35), 0), 1);
-    };
-
-    // Warm the bounded decode window before the first gesture. The poster
-    // stays visible until a decoded frame can actually be painted.
-    // Keep two frames ready while idle. Expand on the first scroll gesture.
-    const sequence = createFrameSequence(FRAME_COUNT, framePath, {
-      concurrency: 2,
-      windowRadius: 6,
-      warmupRadius: 1,
-      prioritizeCurrentAfterWarmup: true,
-      onReady: () => requestRender(),
-    });
-    if (window.scrollY > 0) sequence.finishWarmup();
-
-    let targetProgress = 0;
-    let currentProgress = 0;
-    let rafId = 0;
-    let lastTimestamp = 0;
-    let disposed = false;
-    function requestRender() {
-      if (!disposed && !rafId) rafId = requestAnimationFrame(rafLoop);
+    if (phoneViewport && heroTrackRef.current && stripRef.current) {
+      return mountHero(heroTrackRef.current, stripRef.current, import.meta.env.BASE_URL);
     }
-
-    const getProgress = () => {
-      const servicesEl = servicesRef.current;
-      const servicesTop = servicesEl
-        ? servicesEl.getBoundingClientRect().top + window.scrollY
-        : window.innerHeight * 1.5;
-      return Math.min(Math.max(window.scrollY / Math.max(servicesTop, 1), 0), 1);
-    };
-
-    const rafLoop = (timestamp: number) => {
-      rafId = 0;
-      const delta = Math.min((timestamp - lastTimestamp) / 1000 || 1 / 60, 0.05);
-      lastTimestamp = timestamp;
-      currentProgress += (targetProgress - currentProgress) * (1 - Math.exp(-8 * delta));
-      const settled = Math.abs(targetProgress - currentProgress) <= 0.0001;
-      if (settled) currentProgress = targetProgress;
-      const idx = Math.round(currentProgress * (FRAME_COUNT - 1));
-      if (heroTargetOpacity > 0.01 && idx !== paintedIndex) {
-        const frame = sequence.exact(idx);
-        if (frame) {
-          drawCover(canvas, frame);
-          paintedIndex = idx;
-        }
-      }
-      if (sharpOverlayRef.current) {
-        // Keep the poster until the canvas has a drawable frame.
-        const sharpOpacity = paintedIndex < 0 ? 1 : Math.max(0, 1 - currentProgress * 25);
-        sharpOverlayRef.current.style.opacity = String(sharpOpacity);
-      }
-      if (heroLayer) heroLayer.style.opacity = String(heroTargetOpacity);
-      if (!settled) requestRender();
-    };
-
-    const onScroll = () => {
-      // Idempotent fallback for restored scroll positions.
-      sequence.finishWarmup();
-      sequence.start();
-      targetProgress = getProgress();
-      heroTargetOpacity = getHeroOpacity();
-      requestRender();
-    };
-
-    // Begin decoding immediately; keep the existing sharp poster during warmup.
-    targetProgress = getProgress();
-    heroTargetOpacity = getHeroOpacity();
-    currentProgress = targetProgress;
-    sequence.start();
-    const onResize = () => {
-      paintedIndex = -1;
-      targetProgress = getProgress();
-      heroTargetOpacity = getHeroOpacity();
-      requestRender();
-    };
-    window.addEventListener("touchmove", sequence.finishWarmup, { passive: true, once: true });
-    window.addEventListener("wheel", sequence.finishWarmup, { passive: true, once: true });
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onResize);
-    window.addEventListener("pageshow", onResize);
-    requestRender();
-
-    return () => {
-      disposed = true;
-      window.removeEventListener("touchmove", sequence.finishWarmup);
-      window.removeEventListener("wheel", sequence.finishWarmup);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onResize);
-      window.removeEventListener("pageshow", onResize);
-      if (rafId) cancelAnimationFrame(rafId);
-      sequence.destroy();
-    };
+    return undefined;
   }, [phoneViewport]);
 
   // ─── Story-section scroll video - second image-sequence, fades in at the
@@ -575,38 +465,7 @@ export default function Home() {
   return (
     <Layout>
       <div>
-        {/* ─── FIXED IMAGE-SEQUENCE BACKGROUND - spans Hero + Services ─── */}
-        <div ref={heroLayerRef} className="fixed top-0 left-0 w-full h-screen overflow-hidden pointer-events-none" style={{ height: "100lvh", zIndex: 1, backgroundColor: "#0b0a08" }}>
-          {/* Mobil: scroll-gesteuerte Bildsequenz auf Canvas */}
-          <canvas
-            ref={imgRef}
-            aria-hidden
-            className="md:hidden block w-full h-full"
-            // Match the retained poster's crop: the generated frames are
-            // slightly wider and vertically offset. Overscan covers all edges.
-            style={{ transform: "translateY(2%) scale(1.05)", transformOrigin: "center" }}
-          />
-          {/* LCP-Bild auf Mobile: fetchpriority="high" stellt sicher, dass der Browser
-              es sofort mit höchster Priorität lädt - direkter Effekt auf LCP-Score */}
-          <picture>
-            <source media="(min-width: 768px)" srcSet="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
-            <source type="image/avif" srcSet={`${import.meta.env.BASE_URL}hero-sharp-540w.avif 540w, ${import.meta.env.BASE_URL}hero-sharp-824w.avif 824w, ${import.meta.env.BASE_URL}hero-sharp-943w.avif 943w`} sizes="100vw" />
-          <img
-            ref={sharpOverlayRef}
-            src={`${import.meta.env.BASE_URL}hero-sharp.webp`}
-            srcSet={`${import.meta.env.BASE_URL}hero-sharp-540w.webp 540w, ${import.meta.env.BASE_URL}hero-sharp-824w.webp 824w, ${import.meta.env.BASE_URL}hero-sharp.webp 943w`}
-            sizes="100vw"
-            alt="Mercedes-Taxis von Taxi B&amp;B vor der Zentrale in Essen-Holsterhausen"
-            aria-hidden
-            width="1080"
-            height="1920"
-            fetchPriority="high"
-            decoding="sync"
-            className="md:hidden absolute inset-0 w-full h-full object-cover"
-            style={{ objectPosition: "center", opacity: 1 }}
-          />
-          </picture>
-          {/* Ab Tablet: Video, per Scroll gesteuert (src/desktop-video-scroll.ts) */}
+        <div className="hidden md:block fixed top-0 left-0 w-full h-screen overflow-hidden pointer-events-none" style={{ height: "100lvh", zIndex: 1, backgroundColor: "#0b0a08" }}>
           <DesktopScrollVideo name="hero-plates-20261026" />
           {/* Wasserzeichen der KI-Quelle unten rechts abdecken */}
           <div
@@ -658,26 +517,37 @@ export default function Home() {
           />
         </div>
 
-        <section className="taxi-hero">
-          <div className="hero-title" id="hero-heading">
-            <p>{since}</p>
-            <h1>{headline}<br /><span>{availability}</span></h1>
-          </div>
-          <div className="hero-actions">
-            <a id="hero-call-cta" data-track="phone_hero" href="tel:+49201707060">
-              <Phone aria-hidden="true" />
-              <span>{call}<strong dir="ltr">0201 707060</strong></span>
-            </a>
-            <button type="button" data-track="booking_cta" aria-haspopup="dialog" onClick={openRequest}>
-              <CalendarClock aria-hidden="true" />{request}
-            </button>
-            <a data-track="whatsapp_hero" href="https://wa.me/491711111535" target="_blank" rel="noopener noreferrer">
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="w-5 h-5 shrink-0 fill-[#25D366]" xmlns="http://www.w3.org/2000/svg">
-            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
-          </svg>WhatsApp
-            </a>
-          </div>
-        </section>
+        <div ref={heroTrackRef} className="hero-track">
+          <section className="taxi-hero">
+            <div className="hero-title" id="hero-heading">
+              <p>{since}</p>
+              <h1>{headline}<br /><span>{availability}</span></h1>
+            </div>
+            <div className="hero-controls">
+              <div className="hero-film md:hidden" aria-hidden="true">
+                <picture>
+                  <source media="(min-width: 768px)" srcSet="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
+                  <img src={import.meta.env.BASE_URL + "hero-frames/frame_007.jpg"} width="600" height="1061" alt="" fetchPriority="high" />
+                </picture>
+                <div ref={stripRef} className="hero-strip" />
+              </div>
+              <div className="hero-actions">
+                <a id="hero-call-cta" data-track="phone_hero" href="tel:+49201707060">
+                  <Phone aria-hidden="true" />
+                  <span>{call}<strong dir="ltr">0201 707060</strong></span>
+                </a>
+                <button type="button" data-track="booking_cta" aria-haspopup="dialog" onClick={openRequest}>
+                  <CalendarClock aria-hidden="true" />{request}
+                </button>
+                <a data-track="whatsapp_hero" href="https://wa.me/491711111535" target="_blank" rel="noopener noreferrer">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="w-5 h-5 shrink-0 fill-[#25D366]" xmlns="http://www.w3.org/2000/svg">
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+              </svg>WhatsApp
+                </a>
+              </div>
+            </div>
+          </section>
+        </div>
         <CookieBanner />
         <HeroBookingWidget />
         <div className="taxi-quick" aria-label="Taxi B&B">

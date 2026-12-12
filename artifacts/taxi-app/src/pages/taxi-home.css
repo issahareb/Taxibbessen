@@ -167,3 +167,59 @@ html:has(.ride-sheet[open]) { overflow:hidden; }
 .ride-sheet [data-step-heading] { word-spacing:.045em; }
 .ride-sheet input, .ride-sheet textarea, .ride-sheet select { scroll-margin-block:72px; }
 .ride-sheet [role=listbox] { max-height: min(230px,33dvh); overflow:auto; }
+
+/* The film and controls move as one unit. The reference line for the car
+   is the top of the actual button group, including safe area and text wrap. */
+@media (max-width:767px) {
+  html:has(.hero-track), body:has(.hero-track) { overflow-x:clip; }
+  .hero-track { position:relative; z-index:2; margin-top:-5rem; background:#080a0f; }
+  .hero-track[data-motion=on]::after { content:""; display:block; height:145svh; }
+  .hero-track .taxi-hero {
+    position:sticky; top:0; margin:0;
+    min-height:max(560px,100svh);
+    overflow:hidden; isolation:isolate;
+    background:linear-gradient(#24354a 50%,#080a0f 79%);
+  }
+  .hero-track .taxi-hero::before {
+    content:""; position:absolute; inset:0; z-index:1; pointer-events:none;
+    background:linear-gradient(#05080fd9 0%,#080b11a6 26%,transparent 49%);
+  }
+  .hero-controls { position:relative; }
+  .hero-film {
+    position:absolute; bottom:100%; width:100vw; left:-5vw; aspect-ratio:600/1061;
+    transform:translateY(28%); pointer-events:none;
+    will-change:transform;
+  }
+  .hero-film::after {
+    content:""; position:absolute; inset:0;
+    background:linear-gradient(#24354a,transparent 21%,transparent 93%,#080a0f 99%);
+  }
+  .hero-film picture img,.hero-strip { position:absolute; inset:0; width:100%; height:100%; }
+  .hero-strip { overflow:hidden; contain:strict; }
+  .hero-strip img {
+    position:absolute; inset:0 auto auto 0; width:300%; max-width:none;
+    height:200.1885%; opacity:0; will-change:transform;
+  }
+  body:has(.hero-track) header > div.absolute { backdrop-filter:none; }
+  .hero-title,.hero-actions { position:relative; z-index:2; }
+  .hero-actions::before {
+    content:""; position:absolute; z-index:-1; inset:-28px -6vw -100px;
+    background:linear-gradient(transparent,#080a0fdb 22%,#080a0f 66%); pointer-events:none;
+  }
+}
+@media (max-width:767px) and (max-aspect-ratio: 1/2) {
+  .hero-film { bottom:calc(100% + 3svh); }
+}
+@media (max-width:767px) and (max-height:740px), (max-width:767px) and (min-aspect-ratio: 1/2) {
+  .hero-track .hero-title { opacity:var(--title-opacity,1); }
+}
+@media (max-width:767px) and (min-aspect-ratio: 3/5) {
+  .hero-track .taxi-hero { padding-top:86px; }
+  .hero-title h1 { font-size:clamp(1.75rem,8.5vw,2.4rem); }
+  .hero-title p { margin-bottom:6px; font-size:.7rem; }
+}
+@media (max-width:767px) and (min-aspect-ratio: 2/3) {
+  .hero-film { width:max(295px,63svh); left:50%; margin-left:min(-147.5px,-31.5svh); }
+  .hero-controls::before { content:""; position:absolute; inset:auto -6vw 0; height:100svh; background:#0b0e13; }
+  .hero-film { mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent); }
+}
