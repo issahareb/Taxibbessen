@@ -5,7 +5,6 @@ const isIOS =
 if (isIOS) {
   const ROOT_CLASS = "ios-scroll-stability";
   const HEADER_CLASS = "ios-stable-header";
-  const HERO_SECTION_CLASS = "ios-stable-hero-section";
 
   document.documentElement.classList.add(ROOT_CLASS);
 
@@ -30,10 +29,6 @@ if (isIOS) {
       transform: translateZ(0);
       -webkit-transform: translateZ(0);
     }
-
-    html.${ROOT_CLASS} .${HERO_SECTION_CLASS} {
-      min-height: 100lvh !important;
-    }
   `;
   document.head.appendChild(style);
 
@@ -44,9 +39,6 @@ if (isIOS) {
 
     const header = document.querySelector<HTMLElement>("header");
     header?.classList.add(HEADER_CLASS);
-
-    const heroLogo = document.getElementById("hero-logo");
-    heroLogo?.closest("section")?.classList.add(HERO_SECTION_CLASS);
   };
 
   const scheduleRefresh = () => {

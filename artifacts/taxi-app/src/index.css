@@ -212,3 +212,45 @@ body::before {
     font-size: max(16px, 1em);
   }
 }
+
+.taxi-wordmark { transform-origin:left center; }
+.taxi-wordmark[data-compact="false"] { transform:scale(1.18); }
+[dir=rtl] .taxi-wordmark { transform-origin:right center; }
+@media (prefers-reduced-motion:no-preference) {
+  .taxi-wordmark { transition:transform .44s cubic-bezier(.2,.85,.25,1); }
+}
+.taxi-consent {
+  position:fixed;
+  z-index:120;
+  right:18px;
+  bottom:max(16px,env(safe-area-inset-bottom));
+  width:min(365px,100% - 32px);
+  max-height:65dvh;
+  overflow:auto;
+  padding:16px;
+  color:#e7eaee;
+  background:#14191f;
+  border:1px solid #ffffff30;
+  border-radius:18px;
+  box-shadow:0 10px 38px #0006;
+  font-size:.86rem;
+  line-height:1.45;
+}
+.taxi-consent summary,.taxi-consent a { color:#ffcb29; cursor:pointer; padding:7px 0; }
+.taxi-consent a { text-decoration:underline; }
+.taxi-consent div { display:flex; gap:10px; margin-top:5px; }
+.taxi-consent button { flex:1; min-height:44px; border-radius:12px; background:#232b35; color:white; border:1px solid #ffffff30; font-weight:650; cursor:pointer; }
+.taxi-consent button:hover { border-color:#ffcb29; }
+@media (max-width:1100px) {
+  .taxi-hero + .taxi-consent {
+    position:relative;
+    inset:auto;
+    width:min(94%, 520px);
+    margin-inline:auto;
+    max-height:none;
+    z-index:3;
+  }
+}
+@media (max-width:365px) {
+  .taxi-wordmark[data-compact="false"] { transform:scale(1.07); }
+}

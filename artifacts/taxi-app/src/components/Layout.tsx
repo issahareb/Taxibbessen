@@ -71,8 +71,8 @@ export function Layout({ children }: { children: ReactNode }) {
   const [callCtaVisible, setCallCtaVisible] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const [heroLogoVisible, setHeroLogoVisible] = useState(true);
-  const { t, isRtl } = useLanguage();
+  const [heroHeadingVisible, setHeroHeadingVisible] = useState(true);
+  const { t, isRtl, lang } = useLanguage();
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -100,17 +100,17 @@ export function Layout({ children }: { children: ReactNode }) {
     return () => observer.disconnect();
   }, [location]);
 
-  // Track hero logo visibility - header logo + blur only appear when hero logo scrolls away
+  // Compact the wordmark when the opening headline leaves the viewport.
   useEffect(() => {
-    setHeroLogoVisible(true); // reset on route change
+    setHeroHeadingVisible(true); // reset on route change
     const attach = () => {
-      const el = document.getElementById("hero-logo");
+      const el = document.getElementById("hero-heading");
       if (!el) {
-        setHeroLogoVisible(false); // Unterseiten ohne Hero → Header immer sichtbar
+        setHeroHeadingVisible(false); // Unterseiten ohne Hero → Header immer sichtbar
         return;
       }
       const observer = new IntersectionObserver(
-        ([entry]) => setHeroLogoVisible(entry.isIntersecting),
+        ([entry]) => setHeroHeadingVisible(entry.isIntersecting),
         { threshold: 0.1 }
       );
       observer.observe(el);
@@ -157,6 +157,10 @@ export function Layout({ children }: { children: ReactNode }) {
   const scrollToSection = (id: string) => {
     setIsMobileMenuOpen(false);
     const doScroll = () => {
+      if (id === "anfrage") {
+        window.dispatchEvent(new Event("taxi:request"));
+        return;
+      }
       const el = document.getElementById(id);
       if (el) {
         const top = el.getBoundingClientRect().top + window.scrollY - 80;
@@ -181,7 +185,7 @@ export function Layout({ children }: { children: ReactNode }) {
           className="absolute inset-x-0 top-0 bg-black/25 backdrop-blur-md pointer-events-none transition-opacity duration-500"
           style={{
             bottom: "-22px",
-            opacity: heroLogoVisible ? 0 : 1,
+            opacity: heroHeadingVisible ? 0 : 1,
             maskImage: "linear-gradient(to bottom, black 60%, transparent 100%)",
             WebkitMaskImage: "linear-gradient(to bottom, black 60%, transparent 100%)",
           }}
@@ -194,27 +198,27 @@ export function Layout({ children }: { children: ReactNode }) {
               ref={menuButtonRef}
               aria-expanded={isMobileMenuOpen}
               aria-controls="mobile-navigation"
-              className="lg:hidden min-w-11 min-h-11 p-2 text-foreground/80 rounded-lg hover:bg-white/5 transition-colors"
+              className="xl:hidden min-w-11 min-h-11 p-2 text-foreground/80 rounded-lg hover:bg-white/5 transition-colors"
               onClick={() => setIsMobileMenuOpen(true)}
               data-track="menu_open" aria-label="Menü öffnen"
             >
               <Menu className="w-6 h-6" />
             </button>
             <Link href="/"
-              className="flex items-center gap-3 group shrink-0 transition-opacity duration-500"
-              style={{ opacity: heroLogoVisible ? 0 : 1, pointerEvents: heroLogoVisible ? "none" : "auto" }}
+              className="taxi-wordmark flex items-center gap-3 group shrink-0"
+              data-compact={!heroHeadingVisible}
             >
               <BrandLogo sizes="(min-width: 1024px) 76px, (min-width: 640px) 68px, 60px" className="w-[60px] sm:w-[68px] lg:w-[76px] group-hover:scale-105 transition-transform duration-300" />
             </Link>
           </div>
 
           {/* Desktop Pill Nav */}
-          <nav className={`hidden lg:flex items-center gap-1 px-2 py-1.5 rounded-full ${glassClass}`}>
+          <nav className={`hidden xl:flex items-center gap-1 px-2 py-1.5 rounded-full ${glassClass}`}>
             {navLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
-                className={`px-5 py-2 rounded-full text-xs font-black uppercase tracking-widest transition-all ${
+                className={`px-3 py-2 rounded-full text-xs font-black uppercase tracking-widest transition-all ${
                   location === link.href
                     ? "bg-primary text-primary-foreground"
                     : "text-white/60 hover:text-white"
@@ -225,19 +229,19 @@ export function Layout({ children }: { children: ReactNode }) {
             ))}
             <button
               data-track="booking_cta" onClick={() => scrollToSection("anfrage")}
-              className="px-5 py-2 rounded-full text-xs font-black uppercase tracking-widest text-white/60 hover:text-white transition-all"
+              className="px-3 py-2 rounded-full text-xs font-black uppercase tracking-widest text-white/60 hover:text-white transition-all"
             >
-              {t("nav_book")}
+              {lang === "de" ? "Fahrt anfragen" : t("nav_book")}
             </button>
             <button
               data-track="services_nav" onClick={() => scrollToSection("leistungen")}
-              className="px-5 py-2 rounded-full text-xs font-black uppercase tracking-widest text-white/60 hover:text-white transition-all"
+              className="px-3 py-2 rounded-full text-xs font-black uppercase tracking-widest text-white/60 hover:text-white transition-all"
             >
               {t("nav_services")}
             </button>
             <Link
               href="/ueber-uns/"
-              className={`px-5 py-2 rounded-full text-xs font-black uppercase tracking-widest transition-all ${
+              className={`px-3 py-2 rounded-full text-xs font-black uppercase tracking-widest transition-all ${
                 location === "/ueber-uns/"
                   ? "bg-primary text-primary-foreground"
                   : "text-white/60 hover:text-white"
@@ -248,7 +252,7 @@ export function Layout({ children }: { children: ReactNode }) {
           </nav>
 
           {/* Mobile: individual buttons (no glass pill) */}
-          <div className="flex lg:hidden items-center gap-2">
+          <div className="flex xl:hidden items-center gap-2">
             <a href="tel:0201707060" aria-label="Taxi B&B anrufen" className="group rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
               <div className="relative flex items-center justify-center">
                 <div
@@ -274,7 +278,7 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
 
           {/* Desktop: unified glass pill */}
-          <div className="hidden lg:flex items-center gap-3 bg-[#151a21] border border-[#39414b] rounded-full px-4 py-1.5">
+          <div className="hidden xl:flex items-center gap-3 bg-[#151a21] border border-[#39414b] rounded-full px-4 py-1.5">
             <a href="tel:0201707060" className="flex items-center gap-3 group">
               <div className="flex flex-col items-end leading-none gap-[2px]">
                 <span className="text-[9px] font-black text-white/40 tracking-widest uppercase">24/7 Erreichbar</span>
@@ -360,7 +364,7 @@ export function Layout({ children }: { children: ReactNode }) {
                   data-track="booking_cta" onClick={() => scrollToSection("anfrage")}
                   className="taxi-drawer-link"
                 >
-                  <CalendarDays className="drawer-nav-icon" aria-hidden="true" /><span>{t("nav_book")}</span><ChevronRight size={16} aria-hidden="true" />
+                  <CalendarDays className="drawer-nav-icon" aria-hidden="true" /><span>{lang === "de" ? "Fahrt anfragen" : t("nav_book")}</span><ChevronRight size={16} aria-hidden="true" />
                 </button>
                 <button
                   data-track="services_nav" onClick={() => scrollToSection("leistungen")}
@@ -495,7 +499,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <div>
               <h2 className="font-black text-white uppercase tracking-widest text-xs mb-6">{t("footer_legal")}</h2>
               <ul className="space-y-4 text-sm font-bold">
-                <li><button data-track="booking_cta" onClick={() => scrollToSection("anfrage")} className="text-muted-foreground hover:text-primary transition-colors text-left">{t("nav_book")}</button></li>
+                <li><button data-track="booking_cta" onClick={() => scrollToSection("anfrage")} className="text-muted-foreground hover:text-primary transition-colors text-left">{lang === "de" ? "Fahrt anfragen" : t("nav_book")}</button></li>
                 <li className="pt-2 border-t border-white/5"><Link href="/impressum/" className="text-muted-foreground hover:text-primary transition-colors">{t("footer_imprint")}</Link></li>
                 <li><Link href="/datenschutz/" className="text-muted-foreground hover:text-primary transition-colors">{t("footer_privacy")}</Link></li>
                 <li><Link href="/agb/" className="text-muted-foreground hover:text-primary transition-colors">{t("footer_terms")}</Link></li>

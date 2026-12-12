@@ -91,10 +91,12 @@ function AnalyticsTracker() {
 }
 
 function Router() {
+  const [path] = useLocation();
   return (
     <>
       <ScrollToTop />
       <AnalyticsTracker />
+      {path !== "/" && <CookieBanner />}
       <Suspense fallback={<div aria-busy="true" className="min-h-screen bg-[#07090d]" />}>
       <Switch>
         {routeConfigs.map(({ path }) => {
@@ -124,7 +126,6 @@ function App() {
       <QueryClientProvider client={queryClient}>
         <LanguageProvider>
           <AppInner />
-          <CookieBanner />
         </LanguageProvider>
       </QueryClientProvider>
     </LazyMotion>
