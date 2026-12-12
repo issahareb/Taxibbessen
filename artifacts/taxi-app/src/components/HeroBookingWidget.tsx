@@ -2,6 +2,8 @@ import { useState, useRef, useMemo, useEffect } from "react";
 import { Button } from "@/components/ui";
 import {
   Phone,
+  X,
+  ChevronDown,
   Mail,
   CheckCircle2,
   AlertCircle,
@@ -61,7 +63,7 @@ function buildTimeSlots(): { value: string; label: string }[] {
 export function HeroBookingWidget() {
   const reducedMotion = useReducedMotion();
 
-  const [mode, setMode] = useState<Mode>("text");
+  const [mode, setMode] = useState<Mode>("auswahl");
   const createBooking = useCreateBooking(mode === "text" ? "text" : "ride");
 
   // Nachricht und Telefon oder E-Mail genügen im Kontakt-Tab; alles Weitere gehört zum
@@ -76,6 +78,7 @@ export function HeroBookingWidget() {
 
   const [pickup, setPickup]                 = useState("");
   const [destination, setDestination]       = useState("");
+  const [expired, setExpired] = useState(false);
   const [timeSlot, setTimeSlot]             = useState("");
   const [customDateTime, setCustomDateTime] = useState("");
   const [passengers, setPassengers]         = useState("1");
@@ -92,17 +95,55 @@ export function HeroBookingWidget() {
 
   const tabRefs = useRef<Partial<Record<Mode, HTMLButtonElement | null>>>({});
 
-  // The initial text tab has no date picker. Build and retain its 96 options
-  // only when the customer opens the ride tab, using shared formatters.
   const [timeSlots, setTimeSlots] = useState<ReturnType<typeof buildTimeSlots>>([]);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [opened, setOpened] = useState(false);
+  const [rideNotes, setRideNotes] = useState("");
+  useEffect(() => {
+    const panel = dialog.current!;
+    const show = () => {
+      if (panel.open) return;
+      const slots = buildTimeSlots();
+      setTimeSlots(slots);
+      setTimeSlot(current => current === CUSTOM_TIME || slots.some(slot => slot.value === current) ? current : "");
+      setMode("auswahl");
+      setStep(1);
+      setExpired(false);
+      setOpened(true);
+      panel.showModal();
+      panel.scrollTop = 0;
+    };
+    const fromAnchor = () => {
+      if (!["#anfrage", "#fahrtanfrage"].includes(window.location.hash)) return;
+      show();
+      history.replaceState(history.state, "", location.pathname + location.search);
+    };
+    fromAnchor();
+    window.addEventListener("hashchange", fromAnchor);
+    window.addEventListener("taxi:request", show);
+    return () => {
+      window.removeEventListener("hashchange", fromAnchor);
+      window.removeEventListener("taxi:request", show);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!opened || !dialog.current?.open) return;
+    const panel = dialog.current;
+    panel.scrollTop = 0;
+    panel.querySelector<HTMLElement>("[data-step-heading]")?.focus({ preventScroll: true });
+  }, [opened, step, submitted]);
   // Untergrenze für das freie Datumsfeld: lokale Zeit, nicht UTC, sonst
   // verschiebt der Browser die Auswahl um den Zeitzonen-Offset.
   const minDateTime = useMemo(() => {
     const now = new Date();
     const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
     return local.toISOString().slice(0, 16);
-  }, []);
+  }, [opened]);
 
+  const summaryTime = timeSlot === CUSTOM_TIME && customDateTime
+    ? new Date(customDateTime).toLocaleString("de-DE", {dateStyle: "short", timeStyle: "short"})
+    : timeSlots.find(slot => slot.value === timeSlot)?.label || "Zeit telefonisch abstimmen";
   const rideValid = pickup.trim().length >= 2 && destination.trim().length >= 2 &&
     (timeSlot !== CUSTOM_TIME || (customDateTime !== "" && new Date(customDateTime).getTime() > Date.now()));
   const contactValid = /^\+?[0-9][0-9\s()\/-]{5,24}$/.test(phone.trim());
@@ -114,7 +155,6 @@ export function HeroBookingWidget() {
     : step === 1 ? rideValid : rideValid && firstName.trim().length >= 2 && contactValid;
 
   function selectMode(next: Mode) {
-    if (next === "auswahl" && timeSlots.length === 0) setTimeSlots(buildTimeSlots());
     setMode(next);
     setError(false);
   }
@@ -122,6 +162,13 @@ export function HeroBookingWidget() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!valid || createBooking.isPending) return;
+    if (mode === "auswahl" && timeSlot && timeSlot !== CUSTOM_TIME && Date.parse(timeSlot) <= Date.now()) {
+      setStep(1);
+      setTimeSlots(buildTimeSlots());
+      setTimeSlot("");
+      setExpired(true);
+      return;
+    }
     if (mode === "auswahl" && step === 1) { setStep(2); return; }
     setError(false);
 
@@ -131,7 +178,7 @@ export function HeroBookingWidget() {
       foundVia:          null,
     };
 
-    // "Sofort" sendet keinen Zeitpunkt, ein gewählter Slot seinen ISO-Wert,
+    // Die telefonische Abstimmung sendet keinen Zeitpunkt, ein gewählter Slot seinen ISO-Wert,
     // und beim freien Termin wird die lokale Eingabe nach ISO umgerechnet.
     const scheduledTime =
       timeSlot === CUSTOM_TIME
@@ -167,7 +214,7 @@ export function HeroBookingWidget() {
             customerEmail:    email.trim() || null,
             scheduledTime,
             passengerCount: Number(passengers),
-            notes:          [serviceNote, message.trim()].filter(Boolean).join("\n") || null,
+            notes:          [serviceNote, rideNotes.trim()].filter(Boolean).join("\n") || null,
           };
 
     try {
@@ -189,17 +236,34 @@ export function HeroBookingWidget() {
     "text-[10px] font-black uppercase tracking-[0.28em] text-white/45 mb-2.5";
 
   return (
-    <motion.div
-      id="fahrtanfrage"
-      style={{ scrollMarginTop: "6rem" }}
-      initial={{ opacity: 0, y: 24 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay: 0.3 }}
-      className="w-full space-y-3"
+    <dialog
+      ref={dialog}
+      className="ride-sheet"
+      data-lenis-prevent
+      aria-label="Taxi B&B Essen – Anfrage"
+      onClose={() => {
+        setOpened(false);
+        setError(false);
+        if (submitted) {
+          setStep(1);
+          setSubmitted(false);
+          setPickup(""); setDestination(""); setPassengers("1"); setTimeSlot(""); setCustomDateTime("");
+          setFirstName(""); setLastName(""); setPhone(""); setEmail(""); setRideNotes("");
+          setContact(""); setMessage(""); setContactTouched(false);
+        }
+      }}
+      onCancel={event => { if (createBooking.isPending) event.preventDefault(); }}
+      onClick={event => {
+        if (event.target !== event.currentTarget || createBooking.isPending) return;
+        const box = event.currentTarget.getBoundingClientRect();
+        if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) event.currentTarget.close();
+      }}
     >
-      {/* Translucent shell reveals the taxi motion; controls retain their own contrast. */}
-      <div className="taxi-surface rounded-3xl overflow-hidden" style={{ background: "rgba(21, 26, 33, 0.62)" }}>
-
+      <div className="ride-bar">
+        <a href="tel:0201707060" data-track="phone_hero"><Phone size={17} />0201 707060</a>
+        <button type="button" disabled={createBooking.isPending} onClick={() => dialog.current?.close()} aria-label="Anfrage schließen"><X size={21} /></button>
+      </div>
+      {opened && <div>
         {!submitted && (
           <div className="px-3 pt-3 sm:px-5 sm:pt-5">
             <div
@@ -211,13 +275,13 @@ export function HeroBookingWidget() {
                 <motion.div
                   className="h-full w-1/2 rounded-xl bg-primary shadow-sm"
                   initial={false}
-                  animate={{ x: mode === "text" ? "0%" : "100%" }}
+                  animate={{ x: mode === "auswahl" ? "0%" : "100%" }}
                   transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 380, damping: 32 }}
                 />
               </div>
               {([
-                { key: "text", label: "Kontakt", Icon: MessageSquare },
                 { key: "auswahl", label: "Fahrt anfragen", Icon: CalendarClock },
+                { key: "text", label: "Kontakt", Icon: MessageSquare },
               ] as const).map(({ key, label, Icon }) => {
                 const active = mode === key;
                 return (
@@ -230,11 +294,12 @@ export function HeroBookingWidget() {
                     aria-selected={active}
                     aria-controls="hero-request-panel"
                     tabIndex={active ? 0 : -1}
+                    disabled={createBooking.isPending}
                     onClick={() => selectMode(key)}
                     onKeyDown={(event) => {
                       if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
                       event.preventDefault();
-                      const next: Mode = event.key === "Home" ? "text" : event.key === "End" ? "auswahl" : key === "text" ? "auswahl" : "text";
+                      const next: Mode = event.key === "Home" ? "auswahl" : event.key === "End" ? "text" : key === "text" ? "auswahl" : "text";
                       selectMode(next);
                       tabRefs.current[next]?.focus();
                     }}
@@ -267,9 +332,9 @@ export function HeroBookingWidget() {
                 className="flex flex-col items-center gap-3 py-6 text-center"
               >
                 <CheckCircle2 className="w-12 h-12 text-primary" />
-                <p className="text-white font-semibold text-lg">Anfrage eingegangen</p>
+                <p data-step-heading tabIndex={-1} className="text-white font-semibold text-lg">Anfrage eingegangen</p>
                 <p className="text-white/60 text-sm">
-                  Anfrage #{requestId}. Ihre Fahrt ist erst nach unserer persönlichen Bestätigung verbindlich. Für eine sofortige Abholung rufen Sie bitte an.
+                  Anfrage #{requestId}. {mode === "text" ? "Wir melden uns bei Ihnen." : "Die Fahrt ist erst nach persönlicher Bestätigung verbindlich. Für eine sofortige Abholung rufen Sie bitte an."}
                 </p>
               </motion.div>
             ) : (
@@ -277,7 +342,7 @@ export function HeroBookingWidget() {
 
                 {/* Titel - immer sichtbar */}
                 <div className="mb-4">
-                  <h2 className="text-xl sm:text-2xl lg:text-3xl font-display font-bold text-white leading-snug">
+                  <h2 data-step-heading tabIndex={-1} className="text-xl sm:text-2xl lg:text-3xl font-display font-bold text-white leading-snug">
                     {mode === "text" ? "Wie können wir helfen?" : step === 1 ? "Wohin dürfen wir Sie fahren?" : "Wie erreichen wir Sie?"}
                   </h2>
                   <p className="text-sm sm:text-base font-semibold text-primary/90 mt-1.5">
@@ -332,7 +397,7 @@ export function HeroBookingWidget() {
                     className="space-y-5"
                   >
                     {step === 1 && <div>
-                      <p className={sectionLabel}>Fahrt</p>
+                      <p className={sectionLabel}>{requestedService || "Fahrt"}</p>
                       <div className="space-y-2.5">
                         <AddressField
                           value={pickup}
@@ -348,16 +413,16 @@ export function HeroBookingWidget() {
                           icon={Flag}
                           inputClassName={fieldIcon}
                         />
-                        <div className="grid grid-cols-2 gap-2.5">
+                        <div className="grid grid-cols-1 gap-2.5">
                           <div className="relative">
                             <Clock className="absolute left-3.5 top-3.5 h-4 w-4 text-white/55 pointer-events-none z-10" />
                             <select
                               value={timeSlot}
-                              onChange={(e) => setTimeSlot(e.target.value)}
+                              onChange={(e) => { setTimeSlot(e.target.value); setExpired(false); }}
                               aria-label="Abholzeit"
                               className={select}
                             >
-                              <option value="">Zeit telefonisch abstimmen</option>
+                              <option value="">Abholzeit absprechen</option>
                               {timeSlots.map((slot) => (
                                 <option key={slot.value} value={slot.value}>
                                   {slot.label}
@@ -365,7 +430,7 @@ export function HeroBookingWidget() {
                               ))}
                               <option value={CUSTOM_TIME}>Späterer Termin…</option>
                             </select>
-                            <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-white/50 text-[10px]">▼</span>
+                            <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-white/50 text-[10px]"><ChevronDown size={16} /></span>
                           </div>
                           <div className="relative">
                             <Users className="absolute left-3.5 top-3.5 h-4 w-4 text-white/55 pointer-events-none z-10" />
@@ -382,10 +447,11 @@ export function HeroBookingWidget() {
                               ))}
                               <option value="8">8 oder mehr</option>
                             </select>
-                            <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-white/50 text-[10px]">▼</span>
+                            <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-white/50 text-[10px]"><ChevronDown size={16} /></span>
                           </div>
                         </div>
 
+                        {expired && <p role="status" className="text-sm text-primary">Die gewählte Zeit ist verstrichen. Bitte prüfen Sie die Abholzeit.</p>}
                         {/* Freier Termin: erlaubt Vorbestellungen beliebig weit
                             im Voraus, nicht nur innerhalb der nächsten 24
                             Stunden. */}
@@ -412,18 +478,21 @@ export function HeroBookingWidget() {
                       </div>
                     </div>}
                     {step === 2 && <div className="space-y-4">
-                    <button type="button" onClick={() => setStep(1)} className="text-primary text-sm">← Fahrt ändern</button>
-                    <p className="text-white/70 text-sm">{pickup} → {destination}</p>
+                    <button type="button" onClick={() => setStep(1)} className="text-primary text-sm">Fahrt ändern</button>
+                    <p className="text-white/85 text-sm break-words">
+                      {pickup} → {destination}<br />
+                      {passengers === "8" ? "8 oder mehr" : passengers} {passengers === "1" ? "Person" : "Personen"} · {summaryTime}
+                    </p>
                     {/* ── Anmerkungen ── */}
                     <div>
                       <p className={sectionLabel}>Besondere Anmerkungen</p>
                       <div className="relative">
                         <MessageSquare className="absolute left-3.5 top-3.5 h-4 w-4 text-white/55 pointer-events-none" />
                         <textarea
-                          value={message}
-                          onChange={(e) => setMessage(e.target.value)}
+                          value={rideNotes}
+                          onChange={(e) => setRideNotes(e.target.value)}
                           rows={2}
-                          placeholder="z. B. Kindersitz, Rollator, viel Gepäck (optional)"
+                          aria-label="Besondere Anmerkungen (optional)" placeholder="z. B. Kindersitz, Rollator, viel Gepäck (optional)"
                           className={`${textarea} pl-11`}
                         />
                       </div>
@@ -433,14 +502,14 @@ export function HeroBookingWidget() {
                     <div>
                       <p className={sectionLabel}>Kontakt</p>
                       <div className="space-y-2.5">
-                        <div className="grid grid-cols-2 gap-2.5">
+                        <div className="grid grid-cols-1 gap-2.5">
                           <div className="relative">
                             <User className="absolute left-3.5 top-3.5 h-4 w-4 text-white/55 pointer-events-none" />
                             <input
                               type="text"
                               value={firstName}
                               onChange={(e) => setFirstName(e.target.value)}
-                              placeholder="Vorname"
+                              aria-label="Vorname" placeholder="Vorname"
                               autoComplete="given-name"
                               className={fieldIcon}
                             />
@@ -451,7 +520,7 @@ export function HeroBookingWidget() {
                               type="text"
                               value={lastName}
                               onChange={(e) => setLastName(e.target.value)}
-                              placeholder="Nachname (optional)"
+                              aria-label="Nachname (optional)" placeholder="Nachname (optional)"
                               autoComplete="family-name"
                               className={fieldIcon}
                             />
@@ -463,7 +532,7 @@ export function HeroBookingWidget() {
                             type="tel"
                             value={phone}
                             onChange={(e) => setPhone(e.target.value)}
-                            placeholder="Telefonnummer"
+                            aria-label="Telefonnummer" placeholder="Telefonnummer"
                             autoComplete="tel"
                             className={fieldIcon}
                           />
@@ -474,7 +543,7 @@ export function HeroBookingWidget() {
                             type="email"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
-                            placeholder="E-Mail (optional)"
+                            aria-label="E-Mail (optional)" placeholder="E-Mail (optional)"
                             autoComplete="email"
                             className={fieldIcon}
                           />
@@ -491,6 +560,7 @@ export function HeroBookingWidget() {
                     <span>Fehler beim Senden. Bitte rufen Sie uns direkt an.</span>
                   </div>
                 )}
+                {mode === "auswahl" && step === 2 && <p className="text-sm text-white/75">Wir bestätigen Ihre Fahrt persönlich.</p>}
                 <Button
                   type="submit"
                   size="lg"
@@ -506,30 +576,7 @@ export function HeroBookingWidget() {
           </AnimatePresence>
 
         </div>
-      </div>
-
-      {/* CTA-Buttons: Anrufen + WhatsApp */}
-      <div className="grid grid-cols-2 gap-2.5">
-        <a
-          id="hero-call-cta"
-          data-track="phone_hero" href="tel:0201707060"
-          className="contact-compact"
-        >
-          <Phone className="relative w-4 h-4 shrink-0 text-primary" />
-          <span className="relative">Jetzt anrufen</span>
-        </a>
-        <a
-          data-track="whatsapp_hero" href="https://wa.me/491711111535"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="contact-compact"
-        >
-          <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0 fill-[#25D366]" xmlns="http://www.w3.org/2000/svg">
-            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
-          </svg>
-          <span>WhatsApp</span>
-        </a>
-      </div>
-    </motion.div>
+      </div>}
+    </dialog>
   );
 }

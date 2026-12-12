@@ -38,4 +38,24 @@ export const HOME_FAQ: FaqItem[] = [
     q: "Bekomme ich einen Beleg oder eine Rechnung?",
     a: "Einen Taxibeleg erhalten Sie auf Wunsch beim Fahrer. Für Firmenrechnungen geben Sie bitte Ihre Unternehmensdaten bei der Anfrage an. Monatsabrechnungen sind nach Absprache möglich.",
   },
+  {
+    q: "Wo treffe ich mein Taxi an der Messe Essen?",
+    a: "Nennen Sie uns den Eingang auf Ihrer Eintrittskarte. Halle 8 liegt am Eingang Ost, Halle 3 am Eingang West. Den genauen Treffpunkt stimmen wir für Ihre Veranstaltung mit Ihnen ab.",
+    source: { label: "Geländeplan der Messe Essen", url: "https://www.messe-essen.de/besuchen/gelaendeplan" },
+  },
+  {
+    q: "Wie gebe ich das Universitätsklinikum Essen als Abholort an?",
+    a: "Für den Haupteingang geben Sie Hufelandstraße 55 an. Warten Sie an einem anderen Gebäude, nennen Sie uns bitte die Klinik und den Eingang. So können wir einen erreichbaren Treffpunkt vereinbaren.",
+    source: { label: "Anfahrt zum Universitätsklinikum", url: "https://hygiene.uk-essen.de/kontakt/" },
+  },
+  {
+    q: "Was gebe ich für eine Fahrt zur Zeche Zollverein an?",
+    a: "Nennen Sie uns Ihr Ziel auf dem Gelände. Für das Besucherzentrum Ruhr in der Kohlenwäsche können Sie die Zufahrt zu A1 oder A2 über die Fritz-Schupp-Allee oder die Bullmannaue als Orientierung angeben.",
+    source: { label: "Besucherzentrum Ruhr auf Zollverein", url: "https://www.zollverein.de/besuch-planen/ruhr-visitorcenter-essen/" },
+  },
+  {
+    q: "Wie vereinbare ich eine Abholung am Baldeneysee?",
+    a: "Geben Sie das Ufer und eine Adresse an. Für den Seaside Beach ist das die Freiherr-vom-Stein-Straße 384. Nach einem Konzert klären wir mit Ihnen, wo das Taxi halten kann.",
+    source: { label: "Anfahrt zum Seaside Beach", url: "https://seaside-beach.de/kontakt/" },
+  },
 ];

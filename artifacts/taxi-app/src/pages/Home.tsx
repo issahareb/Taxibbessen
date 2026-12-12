@@ -1,170 +1,55 @@
-import { useRef, useEffect, useState, type ComponentType } from "react";
+import { mountHero } from "@/lib/hero-motion";
+import { useRef, useEffect, useState } from "react";
 import { usePageMeta } from "@/hooks/use-page-meta";
 import { getPageMeta } from "@/page-meta-manifest";
 import { HOME_FAQ as FAQ_ITEMS } from "@/content/home";
 import { Link } from "wouter";
-import { BrandLogo } from "@/components/BrandLogo";
+import "./taxi-home.css";
+import { CookieBanner } from "@/components/CookieBanner";
 import { Layout } from "@/components/Layout";
 import { HeroBookingWidget } from "@/components/HeroBookingWidget";
-import { ContactForm } from "@/components/ContactForm";
-import { Button } from "@/components/ui";
-import { Phone, Shield, Sparkles, Navigation, ArrowRight, Mail, Globe, MessageCircle, ChevronDown } from "lucide-react";
+import { Phone, CalendarClock, ArrowRight, Mail, Globe, MessageCircle, ChevronDown } from "lucide-react";
 import { m as motion, useInView } from "framer-motion";
 import { useLanguage } from "@/i18n/useLanguage";
 import { createFrameSequence, drawCover, prefersLessMedia, isPhoneViewport } from "@/lib/frame-scrubber";
 import { DesktopScrollVideo } from "@/components/DesktopScrollVideo";
 
-const glassCard = "taxi-surface";
-
-function ServiceCard({ title, sub, index, icon: Icon }: { title: string; sub: string; index: number; icon: ComponentType<{ className?: string }> }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 40 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: false }}
-      transition={{ delay: index * 0.1, duration: 0.6 }}
-      className={`${glassCard} p-8 rounded-[24px] group hover:border-primary/40 transition-all cursor-default relative overflow-hidden h-full flex flex-col justify-between`}
-    >
-      <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-[0.12] transition-opacity translate-x-4 -translate-y-4 pointer-events-none select-none">
-        <span className="text-[100px] font-display font-black leading-none">0{index + 1}</span>
-      </div>
-      <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mb-12 group-hover:scale-110 transition-transform">
-        <Icon className="w-7 h-7 text-primary" />
-      </div>
-      <div>
-        <p className="text-xs font-black text-primary uppercase tracking-[0.3em] mb-2">{title}</p>
-        <p className="text-2xl font-black text-white leading-tight">{sub}</p>
-      </div>
-    </motion.div>
-  );
-}
-
 const SERVICE_ITEMS = [
   { src: "krankenfahrten.webp",    titleKey: "hero_service2_title", descKey: "hero_service2_desc", href: "/krankenfahrten-essen/" },
-  { src: "geschaeftsfahrten.webp", titleKey: "hero_service1_title", descKey: "hero_service1_desc", href: "/grossraumtaxi-essen/" },
+  { src: "geschaeftsfahrten.webp", titleKey: "hero_service1_title", descKey: "hero_service1_desc", href: "/fahrzeuge/" },
   { src: "flughafentransfer.webp", titleKey: "hero_service3_title", descKey: "hero_service3_desc", href: "/flughafentransfer-essen-duesseldorf/" },
   { src: "kurierdokumente.webp",   titleKey: "hero_service4_title", descKey: "hero_service4_desc", href: "/kurierdienst-essen/" },
   { src: "kurierdienst.webp",      titleKey: "hero_service5_title", descKey: "hero_service5_desc", href: "/kurierdienst-essen/" },
-  { src: "hauszuhaus.webp",        titleKey: "hero_service6_title", descKey: "hero_service6_desc", href: "/taxi-essen-hbf/" },
+  { src: "hauszuhaus.webp",        titleKey: "hero_service6_title", descKey: "hero_service6_desc", href: "/book" },
 ] as const;
 
 function ServicesRevealSection() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const base = import.meta.env.BASE_URL;
-  const [activeIdx, setActiveIdx] = useState(-1);
-  const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
-
-  useEffect(() => {
-    const check = () => {
-      const viewCenter = window.scrollY + window.innerHeight / 2;
-      let bestIdx = -1;
-      let bestDist = Infinity;
-      itemRefs.current.forEach((el, i) => {
-        if (!el) return;
-        const top = el.getBoundingClientRect().top + window.scrollY;
-        const elCenter = top + el.offsetHeight / 2;
-        const dist = Math.abs(viewCenter - elCenter);
-        if (dist < bestDist) { bestDist = dist; bestIdx = i; }
-      });
-      setActiveIdx(bestDist < window.innerHeight * 0.26 ? bestIdx : -1);
-    };
-    // Throttle to one measurement per frame: the raw scroll event fires far
-    // more often than that, and each run reads six element boxes.
-    let queued = false;
-    const onScroll = () => {
-      if (queued) return;
-      queued = true;
-      requestAnimationFrame(() => { queued = false; check(); });
-    };
-    check();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); };
-  }, []);
-
   return (
-    <div>
-      {/* ── Scroll-Reveal: 1 Spalte mobil, 2 Spalten ab Desktop ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-y-12 lg:gap-x-10 lg:gap-y-16">
-        {SERVICE_ITEMS.map(({ src, titleKey, descKey, href }, i) => (
-          <div
-            key={src}
-            ref={(el) => { itemRefs.current[i] = el; }}
-            className="py-6 text-center relative"
-            style={{
-              transform: activeIdx === i ? "translateY(-10px)" : "translateY(0)",
-              transition: "transform 0.5s cubic-bezier(0.34, 1.4, 0.64, 1)",
-            }}
-          >
-            {/* Glass tile - visible only when this item is nearest viewport center */}
-            <div
-              className="absolute inset-x-[-1rem] sm:inset-x-[-1.5rem] lg:inset-x-[-1.25rem] inset-y-0 rounded-2xl pointer-events-none"
-              style={{
-                opacity: activeIdx === i ? 1 : 0,
-                border: "none",
-                background: "transparent",
-                boxShadow: [
-                  "inset 0 4px 28px rgba(255,193,7,0.22)",
-                  "inset 0 -4px 28px rgba(255,193,7,0.16)",
-                  "inset 4px 0 28px rgba(255,193,7,0.14)",
-                  "inset -4px 0 28px rgba(255,193,7,0.14)",
-                  "0 24px 48px rgba(0,0,0,0.5)",
-                  "0 0 80px rgba(255,193,7,0.1)",
-                ].join(", "),
-                transition: activeIdx === i
-                  ? "opacity 0.45s 0.18s cubic-bezier(0.4,0,0.2,1)"
-                  : "opacity 0.3s cubic-bezier(0.4,0,0.2,1)",
-              }}
-            />
-            <motion.div
-              initial={{ opacity: 0, y: 48 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: false, margin: "-60px" }}
-              transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-              className="relative flex flex-col items-center"
-            >
-              <div
-                className="flex justify-center mb-5 lg:mb-7"
-                style={{
-                  transform: activeIdx === i ? "scale(1.04)" : "scale(1)",
-                  transition: "transform 0.4s cubic-bezier(0.4,0,0.2,1)",
-                }}
-              >
-                <img
-                  src={`${base}icons/line/${src}`}
-                  alt={t(titleKey)}
-                  width="440"
-                  height="200"
-                  loading="lazy"
-                  decoding="async"
-                  className="h-16 lg:h-24 w-auto object-contain"
-                  style={{ filter: "drop-shadow(0 3px 12px rgba(0,0,0,0.55))" }}
-                />
-              </div>
-
-              <h3
-                className="font-display font-black text-white uppercase tracking-tighter mb-3 leading-none"
-                style={{ fontSize: "clamp(1.1rem,2.4vw,2rem)" }}
-              >
-                {t(titleKey)}
-              </h3>
-
-              <p className="font-medium leading-relaxed w-full text-left text-sm lg:text-base max-w-sm text-white/75">
-                {t(descKey)}
-              </p>
-              {href && (
-                <Link
-                  href={href}
-                  className="mt-4 inline-flex items-center gap-1.5 text-primary font-black text-xs uppercase tracking-widest hover:underline"
-                >
-                  Mehr erfahren
-                  <svg className="w-3 h-3" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 6h8M6 2l4 4-4 4"/></svg>
-                </Link>
-              )}
-            </motion.div>
+    <div className="service-list">
+      {SERVICE_ITEMS.map(({ src, titleKey, descKey, href }, i) => (
+        <Link key={src} className="service-item" href={href}>
+          <div className="service-art" aria-hidden="true">
+            <img src={base + "icons/line/" + src} alt="" width="440" height="200" loading="lazy" decoding="async" />
+            <svg viewBox="0 0 170 25" fill="none">
+              <path pathLength="1" d={[
+                "M1 17H54L60 11L66 21L72 2L79 22L86 13L92 17H169",
+                "M1 18H65Q72 18 78 12T92 6H169",
+                "M1 21H48Q70 21 87 12T138 3H169",
+                "M1 18H69L84 6L99 18H169",
+                "M1 17H40M50 17H105M113 17H169",
+                "M1 18H66V10L84 1L102 10V18H169",
+              ][i]} />
+            </svg>
           </div>
-        ))}
-      </div>
+          <div>
+            <h3>{t(titleKey)}</h3>
+            <p>{t(descKey)}</p>
+          </div>
+          <span>{lang === "de" ? (href === "/book" ? "Fahrt anfragen" : href === "/fahrzeuge/" ? "Fahrzeuge ansehen" : "Mehr erfahren") : t("story_cta")}</span>
+        </Link>
+      ))}
     </div>
   );
 }
@@ -297,13 +182,22 @@ export default function Home() {
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
   }, []);
-  const { t } = useLanguage();
-  const imgRef = useRef<HTMLCanvasElement>(null);
-  const sharpOverlayRef = useRef<HTMLImageElement>(null);
+  const { t, lang } = useLanguage();
+  const [headline, availability, since, call, request] = {
+    de: ["Taxi in Essen.", "Rund um die Uhr.", "Seit 1992", "Jetzt anrufen", "Fahrt anfragen"],
+    en: ["Taxi in Essen.", "Around the clock.", "Since 1992", "Call now", "Request a ride"],
+    fr: ["Taxi à Essen.", "24 h sur 24.", "Depuis 1992", "Appeler", "Demander un taxi"],
+    tr: ["Essen’de taksi.", "Günün her saati.", "1992’den beri", "Hemen ara", "Taksi iste"],
+    ar: ["تاكسي في إسن", "على مدار الساعة", "منذ 1992", "اتصل الآن", "طلب رحلة"],
+  }[lang];
+  const openRequest = () => window.dispatchEvent(new Event("taxi:request"));
+
+  const stripRef = useRef<HTMLDivElement>(null);
+
   const servicesRef = useRef<HTMLElement>(null);
   const ctaHeadingRef = useRef<HTMLParagraphElement>(null);
   const ctaInView = useInView(ctaHeadingRef, { amount: 0.3, margin: "0px 0px 5% 0px" });
-  const heroLayerRef = useRef<HTMLDivElement>(null);
+  const heroTrackRef = useRef<HTMLDivElement>(null);
   const storyImgRef = useRef<HTMLCanvasElement>(null);
   const storyLayerRef = useRef<HTMLDivElement>(null);
   const storySectionRef = useRef<HTMLElement>(null);
@@ -317,12 +211,10 @@ export default function Home() {
     description: _homeDesc,
   });
 
-  // Scroll to the in-page anchor when arriving via a #hash link (e.g. the
-  // /book redirect lands on /#anfrage). Native hash-scroll fails here because
-  // the target only exists after React mounts, so we do it manually.
+  // Section anchors become available after React mounts. Booking anchors open the dialog.
   useEffect(() => {
     const id = window.location.hash.replace(/^#/, "");
-    if (!id) return;
+    if (!id || id === "anfrage" || id === "fahrtanfrage") return;
     let tries = 0;
     const tryScroll = () => {
       const el = document.getElementById(id);
@@ -335,122 +227,11 @@ export default function Home() {
     requestAnimationFrame(tryScroll);
   }, []);
 
-  // Image-sequence scrubber - bulletproof on iOS Safari, no <video> black-frame issues
-  // Keep the original sharp poster. Frames 1–6 pull the taxi backwards
-  // relative to that still; start the moving sequence at frame 7 instead.
-  const HERO_FIRST_FRAME = 7;
-  const FRAME_COUNT = 97 - HERO_FIRST_FRAME + 1;
-  const framePath = (n: number) =>
-    `${import.meta.env.BASE_URL}hero-frames/frame_${String(n + HERO_FIRST_FRAME - 1).padStart(3, "0")}.jpg`;
-
   useEffect(() => {
-    const canvas = imgRef.current;
-    const heroLayer = heroLayerRef.current;
-    if (!canvas || !phoneViewport || prefersLessMedia()) return;
-
-    let heroTargetOpacity = 1;
-    let paintedIndex = -1;
-    // Hero fades out on its OWN scroll progress - fully decoupled from the
-    // story effect so there is zero coupling / silver-bleed risk.
-    const getHeroOpacity = () => {
-      const servicesEl = servicesRef.current;
-      const servicesTop = servicesEl
-        ? servicesEl.getBoundingClientRect().top + window.scrollY
-        : window.innerHeight * 1.5;
-      const vh = window.innerHeight;
-      return Math.min(Math.max(1 - (window.scrollY - (servicesTop + vh * 0.15)) / (vh * 0.35), 0), 1);
-    };
-
-    // Warm the bounded decode window before the first gesture. The poster
-    // stays visible until a decoded frame can actually be painted.
-    // Keep two frames ready while idle. Expand on the first scroll gesture.
-    const sequence = createFrameSequence(FRAME_COUNT, framePath, {
-      concurrency: 2,
-      windowRadius: 6,
-      warmupRadius: 1,
-      prioritizeCurrentAfterWarmup: true,
-      onReady: () => requestRender(),
-    });
-    if (window.scrollY > 0) sequence.finishWarmup();
-
-    let targetProgress = 0;
-    let currentProgress = 0;
-    let rafId = 0;
-    let lastTimestamp = 0;
-    let disposed = false;
-    function requestRender() {
-      if (!disposed && !rafId) rafId = requestAnimationFrame(rafLoop);
+    if (phoneViewport && heroTrackRef.current && stripRef.current) {
+      return mountHero(heroTrackRef.current, stripRef.current, import.meta.env.BASE_URL);
     }
-
-    const getProgress = () => {
-      const servicesEl = servicesRef.current;
-      const servicesTop = servicesEl
-        ? servicesEl.getBoundingClientRect().top + window.scrollY
-        : window.innerHeight * 1.5;
-      return Math.min(Math.max(window.scrollY / Math.max(servicesTop, 1), 0), 1);
-    };
-
-    const rafLoop = (timestamp: number) => {
-      rafId = 0;
-      const delta = Math.min((timestamp - lastTimestamp) / 1000 || 1 / 60, 0.05);
-      lastTimestamp = timestamp;
-      currentProgress += (targetProgress - currentProgress) * (1 - Math.exp(-8 * delta));
-      const settled = Math.abs(targetProgress - currentProgress) <= 0.0001;
-      if (settled) currentProgress = targetProgress;
-      const idx = Math.round(currentProgress * (FRAME_COUNT - 1));
-      if (heroTargetOpacity > 0.01 && idx !== paintedIndex) {
-        const frame = sequence.exact(idx);
-        if (frame) {
-          drawCover(canvas, frame);
-          paintedIndex = idx;
-        }
-      }
-      if (sharpOverlayRef.current) {
-        // Keep the poster until the canvas has a drawable frame.
-        const sharpOpacity = paintedIndex < 0 ? 1 : Math.max(0, 1 - currentProgress * 25);
-        sharpOverlayRef.current.style.opacity = String(sharpOpacity);
-      }
-      if (heroLayer) heroLayer.style.opacity = String(heroTargetOpacity);
-      if (!settled) requestRender();
-    };
-
-    const onScroll = () => {
-      // Idempotent fallback for restored scroll positions.
-      sequence.finishWarmup();
-      sequence.start();
-      targetProgress = getProgress();
-      heroTargetOpacity = getHeroOpacity();
-      requestRender();
-    };
-
-    // Begin decoding immediately; keep the existing sharp poster during warmup.
-    targetProgress = getProgress();
-    heroTargetOpacity = getHeroOpacity();
-    currentProgress = targetProgress;
-    sequence.start();
-    const onResize = () => {
-      paintedIndex = -1;
-      targetProgress = getProgress();
-      heroTargetOpacity = getHeroOpacity();
-      requestRender();
-    };
-    window.addEventListener("touchmove", sequence.finishWarmup, { passive: true, once: true });
-    window.addEventListener("wheel", sequence.finishWarmup, { passive: true, once: true });
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onResize);
-    window.addEventListener("pageshow", onResize);
-    requestRender();
-
-    return () => {
-      disposed = true;
-      window.removeEventListener("touchmove", sequence.finishWarmup);
-      window.removeEventListener("wheel", sequence.finishWarmup);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onResize);
-      window.removeEventListener("pageshow", onResize);
-      if (rafId) cancelAnimationFrame(rafId);
-      sequence.destroy();
-    };
+    return undefined;
   }, [phoneViewport]);
 
   // ─── Story-section scroll video - second image-sequence, fades in at the
@@ -684,38 +465,7 @@ export default function Home() {
   return (
     <Layout>
       <div>
-        {/* ─── FIXED IMAGE-SEQUENCE BACKGROUND - spans Hero + Services ─── */}
-        <div ref={heroLayerRef} className="fixed top-0 left-0 w-full h-screen overflow-hidden pointer-events-none" style={{ height: "100lvh", zIndex: 1, backgroundColor: "#0b0a08" }}>
-          {/* Mobil: scroll-gesteuerte Bildsequenz auf Canvas */}
-          <canvas
-            ref={imgRef}
-            aria-hidden
-            className="md:hidden block w-full h-full"
-            // Match the retained poster's crop: the generated frames are
-            // slightly wider and vertically offset. Overscan covers all edges.
-            style={{ transform: "translateY(2%) scale(1.05)", transformOrigin: "center" }}
-          />
-          {/* LCP-Bild auf Mobile: fetchpriority="high" stellt sicher, dass der Browser
-              es sofort mit höchster Priorität lädt - direkter Effekt auf LCP-Score */}
-          <picture>
-            <source media="(min-width: 768px)" srcSet="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
-            <source type="image/avif" srcSet={`${import.meta.env.BASE_URL}hero-sharp-540w.avif 540w, ${import.meta.env.BASE_URL}hero-sharp-824w.avif 824w, ${import.meta.env.BASE_URL}hero-sharp-943w.avif 943w`} sizes="100vw" />
-          <img
-            ref={sharpOverlayRef}
-            src={`${import.meta.env.BASE_URL}hero-sharp.webp`}
-            srcSet={`${import.meta.env.BASE_URL}hero-sharp-540w.webp 540w, ${import.meta.env.BASE_URL}hero-sharp-824w.webp 824w, ${import.meta.env.BASE_URL}hero-sharp.webp 943w`}
-            sizes="100vw"
-            alt="Mercedes-Taxis von Taxi B&amp;B vor der Zentrale in Essen-Holsterhausen"
-            aria-hidden
-            width="1080"
-            height="1920"
-            fetchPriority="high"
-            decoding="sync"
-            className="md:hidden absolute inset-0 w-full h-full object-cover"
-            style={{ objectPosition: "center", opacity: 1 }}
-          />
-          </picture>
-          {/* Ab Tablet: Video, per Scroll gesteuert (src/desktop-video-scroll.ts) */}
+        <div className="hidden md:block fixed top-0 left-0 w-full h-screen overflow-hidden pointer-events-none" style={{ height: "100lvh", zIndex: 1, backgroundColor: "#0b0a08" }}>
           <DesktopScrollVideo name="hero-plates-20261026" />
           {/* Wasserzeichen der KI-Quelle unten rechts abdecken */}
           <div
@@ -767,55 +517,42 @@ export default function Home() {
           />
         </div>
 
-        {/* ─── HERO ─── */}
-        {/* -mt-20 pulls this section up behind the fixed nav */}
-        <div className="relative -mt-20" style={{ zIndex: 2 }}>
-          {/* Dark overlays for readability - exakt wie deployed */}
-          <div className="absolute inset-0 pointer-events-none" style={{ zIndex: 0, background: "linear-gradient(to right, rgba(0,0,0,0.68) 0%, rgba(0,0,0,0.38) 40%, rgba(0,0,0,0.12) 70%, rgba(0,0,0,0.0) 100%)" }} />
-          <div className="absolute inset-0 pointer-events-none" style={{ zIndex: 0, background: "linear-gradient(to bottom, rgba(0,0,0,0.20) 0%, transparent 30%, rgba(0,0,0,0.28) 100%)" }} />
-          <div className="absolute bottom-0 left-0 right-0 h-64 pointer-events-none" style={{ zIndex: 0, background: "linear-gradient(to bottom, transparent 0%, hsl(220,20%,4%) 75%, hsl(220,20%,4%) 100%)" }} />
-
-          <section className="relative min-h-screen flex flex-col overflow-hidden pt-20 pb-8" style={{ zIndex: 1 }}>
-
-            {/* ── Logo + Slogan ── */}
-            <div className="container mx-auto px-4 sm:px-6 lg:px-12 relative z-20 pt-6 pb-0">
-              <motion.div
-                initial={{ opacity: 0, y: -20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8 }}
-                className="text-center"
-              >
-                <h1 className="mx-auto mb-4 max-w-xs text-balance text-sm font-medium leading-relaxed text-white/85 sm:max-w-none sm:text-base">Taxi in Essen. Rund um die Uhr.</h1>
-                <BrandLogo
-                  id="hero-logo"
-                  sizes="(max-width: 736px) 184px, (max-width: 1200px) 25vw, 300px"
-                  fetchPriority="high"
-                  decoding="sync"
-                  className="mx-auto w-[clamp(184px,25vw,300px)] max-w-full"
-                />
-                <p className="mx-auto mt-3 max-w-xs text-balance text-xs font-medium leading-relaxed tracking-wide text-primary/90 sm:max-w-none sm:text-sm">
-                  {t("hero_tagline")}
-                </p>
-              </motion.div>
+        <div ref={heroTrackRef} className="hero-track">
+          <section className="taxi-hero">
+            <div className="hero-title" id="hero-heading">
+              <p>{since}</p>
+              <h1>{headline}<br /><span>{availability}</span></h1>
             </div>
-
-            {/* ── Widget - über dem Taxischild ── */}
-            <div className="container mx-auto px-4 sm:px-6 lg:px-12 relative z-20 flex justify-center mt-10 sm:mt-12 lg:mt-8">
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.7, delay: 0.2 }}
-                className="w-full lg:w-[82%] lg:max-w-5xl"
-              >
-                <HeroBookingWidget />
-              </motion.div>
-            </div>
-
-            {/* Decorative watermark */}
-            <div className="absolute top-1/3 right-0 pointer-events-none opacity-[0.03] select-none hidden xl:block">
-              <span className="font-display font-black leading-none" style={{ fontSize: "28vw" }}>B&B</span>
+            <div className="hero-controls">
+              <div className="hero-film md:hidden" aria-hidden="true">
+                <picture>
+                  <source media="(min-width: 768px)" srcSet="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
+                  <img src={import.meta.env.BASE_URL + "hero-frames/frame_007.jpg"} width="600" height="1061" alt="" fetchPriority="high" />
+                </picture>
+                <div ref={stripRef} className="hero-strip" />
+              </div>
+              <div className="hero-actions">
+                <a id="hero-call-cta" data-track="phone_hero" href="tel:+49201707060">
+                  <Phone aria-hidden="true" />
+                  <span>{call}<strong dir="ltr">0201 707060</strong></span>
+                </a>
+                <button type="button" data-track="booking_cta" aria-haspopup="dialog" onClick={openRequest}>
+                  <CalendarClock aria-hidden="true" />{request}
+                </button>
+                <a data-track="whatsapp_hero" href="https://wa.me/491711111535" target="_blank" rel="noopener noreferrer">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="w-5 h-5 shrink-0 fill-[#25D366]" xmlns="http://www.w3.org/2000/svg">
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+              </svg>WhatsApp
+                </a>
+              </div>
             </div>
           </section>
+        </div>
+        <CookieBanner />
+        <HeroBookingWidget />
+        <div className="taxi-quick" aria-label="Taxi B&B">
+          <a data-track="phone_sticky" href="tel:+49201707060"><Phone size={17} />{call}</a>
+          <button type="button" data-track="booking_cta" aria-haspopup="dialog" onClick={openRequest}><CalendarClock size={17} />{request}</button>
         </div>
 
         {/* ─── SERVICES ─── */}
@@ -825,34 +562,9 @@ export default function Home() {
           <div className="absolute inset-0 pointer-events-none" style={{ background: "linear-gradient(to bottom, hsl(220,20%,4%) 0%, rgba(8,10,16,0.52) 20%, rgba(8,10,16,0.52) 80%, rgba(8,10,16,0.18) 100%)" }} />
           <div className="container mx-auto px-4 sm:px-6 lg:px-12 relative z-10">
 
-            <div className="mb-20 flex flex-col md:flex-row md:items-end justify-between gap-8">
-              <div>
-                <h2 className="font-display font-black uppercase tracking-tighter mb-4 leading-none" style={{ fontSize: "clamp(3rem,8vw,6rem)" }}>
-                  {t("feat_title")}
-                </h2>
-                <p className="text-lg text-white/75 font-bold italic max-w-md mb-5">
-                  {t("feat_subtitle")}
-                </p>
-                <p className="text-sm sm:text-base text-white/80 leading-relaxed max-w-xl font-medium">
-                  Taxi B&amp;B GmbH ist seit 1992 Ihr zuverlässiger Taxiservice in Essen. Ob{" "}
-                  <a href="#leistungen" className="text-primary/80 hover:text-primary underline underline-offset-2 transition-colors">
-                    Krankenfahrten, Flughafentransfer oder Geschäftsfahrten
-                  </a>,{" "}
-                  wir sind 24 Stunden am Tag, 7 Tage die Woche für Sie erreichbar. Entdecken Sie{" "}
-                  <Link href="/fahrzeuge/" className="text-primary/80 hover:text-primary underline underline-offset-2 transition-colors">
-                    unsere modernen Mercedes-Fahrzeuge
-                  </Link>{" "}
-                  oder finden Sie Antworten auf die{" "}
-                  <a href="#faq" className="text-primary/80 hover:text-primary underline underline-offset-2 transition-colors">
-                    häufigsten Fragen zu Preisen und Buchung
-                  </a>
-                  .
-                </p>
-              </div>
-              <div className="flex gap-4 items-center shrink-0">
-                <div className="w-14 h-0.5 bg-primary" />
-                <div className="w-14 h-0.5 bg-white/10" />
-              </div>
+            <div className="service-intro">
+              <h2>{lang === "de" ? "Unsere Leistungen" : t("feat_title")}</h2>
+              <p>{lang === "de" ? "Wir fahren Sie durch Essen, zum Flughafen und auf längeren Strecken. Wählen Sie aus, was Sie für Ihre Fahrt brauchen." : t("feat_subtitle")}</p>
             </div>
 
             <ServicesRevealSection />
@@ -1059,19 +771,11 @@ export default function Home() {
               <a href="mailto:taxibb@outlook.com" data-track="email_contact" className="contact-action">
                 <Mail aria-hidden="true" /><span><strong>E-Mail</strong><small>taxibb@outlook.com</small></span><ArrowRight aria-hidden="true" />
               </a>
-              <a href="#anfrage" data-track="booking_cta" className="contact-action">
+              <button type="button" onClick={openRequest} aria-haspopup="dialog" data-track="booking_cta" className="contact-action text-left">
                 <Globe aria-hidden="true" /><span><strong>Online anfragen</strong><small>Fahrtdetails im Formular senden</small></span><ArrowRight aria-hidden="true" />
-              </a>
+              </button>
             </div>
 
-            {/* ── Buchungsformular ── */}
-            {/* Framed like the other content blocks in this section so the
-                form reads as its own block instead of floating bare on the
-                page background. */}
-            <div id="anfrage" className="mt-12 max-w-md mx-auto scroll-mt-24 rounded-[28px] border border-white/[0.14] bg-[#151a21] shadow-[0_8px_32px_rgba(0,0,0,0.4)] p-6 sm:p-8">
-              <p className="text-white/70 text-[11px] uppercase font-black tracking-[0.4em] mb-6 text-center">Online anfragen</p>
-              <ContactForm />
-            </div>
           </div>
         </section>
 

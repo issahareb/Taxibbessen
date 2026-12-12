@@ -145,6 +145,7 @@ export function AddressField({
         onFocus={() => suggestions.length > 0 && setOpen(true)}
         onKeyDown={onKeyDown}
         placeholder={placeholder}
+        aria-label={placeholder}
         autoComplete={autoComplete ?? "off"}
         className={inputClassName}
         role="combobox"

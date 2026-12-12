@@ -1,3 +1,4 @@
+import { heroSheets } from "./scripts/hero-sheets.mjs";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -28,6 +29,7 @@ export default defineConfig({
   plugins: [
     localeContentPlugin(),
     mediaPerformancePlugin(),
+    heroSheets(),
     react(),
     tailwindcss(),
     runtimeErrorOverlay(),
