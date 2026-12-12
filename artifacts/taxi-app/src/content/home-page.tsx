@@ -12,8 +12,8 @@ export const content: PageContent = {
       body: (
         <ul className="list-disc list-inside space-y-2">
           <li><span className="font-bold">Privat- und Geschäftsfahrten</span>: Ob Geschäftsreise, privater Ausflug oder Langstrecke, wir fahren Sie bequem und pünktlich ans Ziel. Unser Service gilt in Essen, im gesamten Bundesgebiet und auf Anfrage auch ins europäische Ausland.</li>
-          <li><span className="font-bold">Krankenfahrten</span>: Wir übernehmen Krankenfahrten, Dialysefahrten und Fahrten zur Strahlentherapie. Bei entsprechend genehmigten Fahrten kann eine direkte Abrechnung mit Ihrer Krankenkasse vereinbart werden.</li>
-          <li><span className="font-bold">Flughafentransfer</span>: Wir bringen Sie komfortabel zu allen großen Flughäfen, darunter Düsseldorf, Köln/Bonn, Frankfurt und Dortmund, mit ausreichend Kofferraumplatz und klimatisierten Fahrzeugen.</li>
+          <li><a href="/krankenfahrten-essen/" className="font-bold text-primary hover:underline">Krankenfahrten</a>: Wir übernehmen Krankenfahrten, Dialysefahrten und Fahrten zur Strahlentherapie. Bei entsprechend genehmigten Fahrten kann eine direkte Abrechnung mit Ihrer Krankenkasse vereinbart werden.</li>
+          <li><a href="/flughafentransfer-essen-duesseldorf/" className="font-bold text-primary hover:underline">Flughafentransfer</a>: Wir bringen Sie komfortabel zu allen großen Flughäfen, darunter Düsseldorf, Köln/Bonn, Frankfurt und Dortmund, mit ausreichend Kofferraumplatz und klimatisierten Fahrzeugen.</li>
           <li><span className="font-bold">Dokumenttransport</span>: Vertragsdokumente, Unternehmenspakete oder vertrauliche Unterlagen übergeben wir sicher und diskret, auch als Express-Lieferung innerhalb von Essen und der Region.</li>
           <li><span className="font-bold">Kurierdienst</span>: Schnelle, zuverlässige Kurierfahrten in Essen und der gesamten Region, persönlich und pünktlich direkt von Absender zu Empfänger.</li>
           <li><span className="font-bold">Großraumtaxi</span>: Für Familien, Gruppen und Firmenteams steht auf Anfrage eine Mercedes V-Klasse mit Platz für bis zu 7 Personen zur Verfügung.</li>

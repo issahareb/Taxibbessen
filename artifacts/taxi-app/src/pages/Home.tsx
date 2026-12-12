@@ -835,8 +835,14 @@ export default function Home() {
                 </p>
                 <p className="text-sm sm:text-base text-white/80 leading-relaxed max-w-xl font-medium">
                   Taxi B&amp;B GmbH ist seit 1992 Ihr zuverlässiger Taxiservice in Essen. Ob{" "}
+                  <Link href="/krankenfahrten-essen/" className="text-primary/80 hover:text-primary underline underline-offset-2 transition-colors">
+                    Krankenfahrten
+                  </Link>,{" "}
+                  <Link href="/flughafentransfer-essen-duesseldorf/" className="text-primary/80 hover:text-primary underline underline-offset-2 transition-colors">
+                    Flughafentransfer
+                  </Link> oder{" "}
                   <a href="#leistungen" className="text-primary/80 hover:text-primary underline underline-offset-2 transition-colors">
-                    Krankenfahrten, Flughafentransfer oder Geschäftsfahrten
+                    Geschäftsfahrten
                   </a>,{" "}
                   wir sind 24 Stunden am Tag, 7 Tage die Woche für Sie erreichbar. Entdecken Sie{" "}
                   <Link href="/fahrzeuge/" className="text-primary/80 hover:text-primary underline underline-offset-2 transition-colors">
