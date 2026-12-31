@@ -19,7 +19,7 @@ export function DesktopScrollVideo({ name }: { name: "hero" | "hero-plates-20261
       className="hidden md:block absolute inset-0 w-full h-full object-cover"
       muted
       playsInline
-      preload={name.startsWith("hero") && !prefersLessMedia() ? "auto" : "none"}
+      preload={name.startsWith("hero") && !prefersLessMedia() && typeof VideoDecoder === "undefined" ? "auto" : "none"}
       poster={`${import.meta.env.BASE_URL}${name}-desktop-poster.webp`}
       style={{ objectPosition: "center" }}
     >
