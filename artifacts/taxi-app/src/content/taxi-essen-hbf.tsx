@@ -21,8 +21,8 @@ export const content: PageContent = {
       body: (
         <ul className="list-disc list-inside space-y-2">
           <li><span className="font-bold">Hotels und Geschäftstermine</span>: in der Innenstadt und den Stadtteilen</li>
-          <li><span className="font-bold">Messe Essen</span>: direkte Weiterfahrt nach Rüttenscheid</li>
-          <li><span className="font-bold">Flughafen Düsseldorf</span>: als vorbestellter Anschluss-Transfer</li>
+          <li><a href="/taxi-essen-ruettenscheid/" className="font-bold text-primary hover:underline">Messe Essen</a>: direkte Weiterfahrt nach Rüttenscheid</li>
+          <li><a href="/flughafentransfer-essen-duesseldorf/" className="font-bold text-primary hover:underline">Flughafen Düsseldorf</a>: als vorbestellter Anschluss-Transfer</li>
           <li><span className="font-bold">Essener Stadtteile</span>: unter anderem Rüttenscheid, Holsterhausen und Frohnhausen</li>
           <li><span className="font-bold">Kliniken und Arztpraxen</span>: nach vollständiger Zielangabe</li>
         </ul>
