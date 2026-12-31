@@ -120,6 +120,19 @@ body::before {
   60%       { transform: scale(1.06); }
 }
 
+/* Keep the moving desktop film independent of the service-card transitions.
+   A live backdrop blur would have to resample the video on every frame. */
+@media (min-width: 768px) {
+  body:has(#leistungen) header > .backdrop-blur-md {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background-color: rgb(8 10 16 / 69%);
+  }
+  #leistungen { isolation: isolate; }
+  #leistungen .grid > div,
+  #leistungen .grid > div > div { will-change: transform, opacity; }
+}
+
 /* One call-to-action cue: hero first, then a soft handoff to the fixed header. */
 .hero-call-button { position: relative; isolation: isolate; }
 .call-halo {

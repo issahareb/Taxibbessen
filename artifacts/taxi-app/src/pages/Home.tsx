@@ -11,7 +11,7 @@ import { Button } from "@/components/ui";
 import { Phone, Shield, Sparkles, Navigation, ArrowRight, Mail, Globe, MessageCircle, ChevronDown } from "lucide-react";
 import { m as motion, useInView } from "framer-motion";
 import { useLanguage } from "@/i18n/useLanguage";
-import { createFrameSequence, drawCover, prefersLessMedia, isPhoneViewport } from "@/lib/frame-scrubber";
+import { mountScrollScenes } from "@/lib/scroll-scenes";
 import { DesktopScrollVideo } from "@/components/DesktopScrollVideo";
 
 const glassCard = "taxi-surface";
@@ -137,8 +137,7 @@ function ServicesRevealSection() {
                   height="200"
                   loading="lazy"
                   decoding="async"
-                  className="h-16 lg:h-24 w-auto object-contain"
-                  style={{ filter: "drop-shadow(0 3px 12px rgba(0,0,0,0.55))" }}
+                  className="h-16 lg:h-24 w-auto object-contain max-md:drop-shadow-[0_3px_12px_rgba(0,0,0,0.55)]"
                 />
               </div>
 
@@ -290,26 +289,15 @@ function FAQSection() {
 }
 
 export default function Home() {
-  const [phoneViewport, setPhoneViewport] = useState(isPhoneViewport);
-  useEffect(() => {
-    const query = window.matchMedia("(max-width: 767px)");
-    const update = () => setPhoneViewport(query.matches);
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
   const { t } = useLanguage();
   const imgRef = useRef<HTMLCanvasElement>(null);
   const sharpOverlayRef = useRef<HTMLImageElement>(null);
   const servicesRef = useRef<HTMLElement>(null);
   const ctaHeadingRef = useRef<HTMLParagraphElement>(null);
   const ctaInView = useInView(ctaHeadingRef, { amount: 0.3, margin: "0px 0px 5% 0px" });
-  const heroLayerRef = useRef<HTMLDivElement>(null);
   const storyImgRef = useRef<HTMLCanvasElement>(null);
-  const storyLayerRef = useRef<HTMLDivElement>(null);
   const storySectionRef = useRef<HTMLElement>(null);
-  const ctaSectionRef = useRef<HTMLElement>(null);
   const ctaImgRef = useRef<HTMLCanvasElement>(null);
-  const ctaLayerRef = useRef<HTMLDivElement>(null);
 
   const { title: _homeTitle, description: _homeDesc } = getPageMeta('/');
   usePageMeta({
@@ -335,357 +323,23 @@ export default function Home() {
     requestAnimationFrame(tryScroll);
   }, []);
 
-  // Image-sequence scrubber - bulletproof on iOS Safari, no <video> black-frame issues
-  // Keep the original sharp poster. Frames 1–6 pull the taxi backwards
-  // relative to that still; start the moving sequence at frame 7 instead.
-  const HERO_FIRST_FRAME = 7;
-  const FRAME_COUNT = 97 - HERO_FIRST_FRAME + 1;
-  const framePath = (n: number) =>
-    `${import.meta.env.BASE_URL}hero-frames/frame_${String(n + HERO_FIRST_FRAME - 1).padStart(3, "0")}.jpg`;
-
   useEffect(() => {
-    const canvas = imgRef.current;
-    const heroLayer = heroLayerRef.current;
-    if (!canvas || !phoneViewport || prefersLessMedia()) return;
-
-    let heroTargetOpacity = 1;
-    let paintedIndex = -1;
-    // Hero fades out on its OWN scroll progress - fully decoupled from the
-    // story effect so there is zero coupling / silver-bleed risk.
-    const getHeroOpacity = () => {
-      const servicesEl = servicesRef.current;
-      const servicesTop = servicesEl
-        ? servicesEl.getBoundingClientRect().top + window.scrollY
-        : window.innerHeight * 1.5;
-      const vh = window.innerHeight;
-      return Math.min(Math.max(1 - (window.scrollY - (servicesTop + vh * 0.15)) / (vh * 0.35), 0), 1);
-    };
-
-    // Warm the bounded decode window before the first gesture. The poster
-    // stays visible until a decoded frame can actually be painted.
-    // Keep two frames ready while idle. Expand on the first scroll gesture.
-    const sequence = createFrameSequence(FRAME_COUNT, framePath, {
-      concurrency: 2,
-      windowRadius: 6,
-      warmupRadius: 1,
-      prioritizeCurrentAfterWarmup: true,
-      onReady: () => requestRender(),
-    });
-    if (window.scrollY > 0) sequence.finishWarmup();
-
-    let targetProgress = 0;
-    let currentProgress = 0;
-    let rafId = 0;
-    let lastTimestamp = 0;
-    let disposed = false;
-    function requestRender() {
-      if (!disposed && !rafId) rafId = requestAnimationFrame(rafLoop);
-    }
-
-    const getProgress = () => {
-      const servicesEl = servicesRef.current;
-      const servicesTop = servicesEl
-        ? servicesEl.getBoundingClientRect().top + window.scrollY
-        : window.innerHeight * 1.5;
-      return Math.min(Math.max(window.scrollY / Math.max(servicesTop, 1), 0), 1);
-    };
-
-    const rafLoop = (timestamp: number) => {
-      rafId = 0;
-      const delta = Math.min((timestamp - lastTimestamp) / 1000 || 1 / 60, 0.05);
-      lastTimestamp = timestamp;
-      currentProgress += (targetProgress - currentProgress) * (1 - Math.exp(-8 * delta));
-      const settled = Math.abs(targetProgress - currentProgress) <= 0.0001;
-      if (settled) currentProgress = targetProgress;
-      const idx = Math.round(currentProgress * (FRAME_COUNT - 1));
-      if (heroTargetOpacity > 0.01 && idx !== paintedIndex) {
-        const frame = sequence.exact(idx);
-        if (frame) {
-          drawCover(canvas, frame);
-          paintedIndex = idx;
-        }
-      }
-      if (sharpOverlayRef.current) {
-        // Keep the poster until the canvas has a drawable frame.
-        const sharpOpacity = paintedIndex < 0 ? 1 : Math.max(0, 1 - currentProgress * 25);
-        sharpOverlayRef.current.style.opacity = String(sharpOpacity);
-      }
-      if (heroLayer) heroLayer.style.opacity = String(heroTargetOpacity);
-      if (!settled) requestRender();
-    };
-
-    const onScroll = () => {
-      // Idempotent fallback for restored scroll positions.
-      sequence.finishWarmup();
-      sequence.start();
-      targetProgress = getProgress();
-      heroTargetOpacity = getHeroOpacity();
-      requestRender();
-    };
-
-    // Begin decoding immediately; keep the existing sharp poster during warmup.
-    targetProgress = getProgress();
-    heroTargetOpacity = getHeroOpacity();
-    currentProgress = targetProgress;
-    sequence.start();
-    const onResize = () => {
-      paintedIndex = -1;
-      targetProgress = getProgress();
-      heroTargetOpacity = getHeroOpacity();
-      requestRender();
-    };
-    window.addEventListener("touchmove", sequence.finishWarmup, { passive: true, once: true });
-    window.addEventListener("wheel", sequence.finishWarmup, { passive: true, once: true });
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onResize);
-    window.addEventListener("pageshow", onResize);
-    requestRender();
-
-    return () => {
-      disposed = true;
-      window.removeEventListener("touchmove", sequence.finishWarmup);
-      window.removeEventListener("wheel", sequence.finishWarmup);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onResize);
-      window.removeEventListener("pageshow", onResize);
-      if (rafId) cancelAnimationFrame(rafId);
-      sequence.destroy();
-    };
-  }, [phoneViewport]);
-
-  // ─── Story-section scroll video - second image-sequence, fades in at the
-  // story section and reaches its last frame at the CTA section ───
-  const STORY_FRAME_COUNT = 120;
-  const storyFramePath = (n: number) =>
-    `${import.meta.env.BASE_URL}scroll-city-plates-20261026/frame_${String(n).padStart(3, "0")}.webp`;
-
-  useEffect(() => {
-    const canvas = storyImgRef.current;
-    const layer = storyLayerRef.current;
-    // Observe the services section - the story animation begins while it's on screen,
-    // so starting frame downloads then gives enough lead time before they're needed.
-    const triggerEl = servicesRef.current;
-    if (!canvas || !layer || !triggerEl) return;
-    const animateFrames = phoneViewport && !prefersLessMedia();
-
-    const clamp = (v: number, a: number, b: number) => Math.min(Math.max(v, a), b);
-
-    const sequence = createFrameSequence(STORY_FRAME_COUNT, storyFramePath, { onReady: () => requestRender() });
-
-    let targetProgress = 0;
-    let currentProgress = 0;
-    let targetOpacity = 0;
-    let currentOpacity = 0;
-    let lastFrame = -1;
-    let rafId = 0;
-    let lastTimestamp = 0;
-    let disposed = false;
-    function requestRender() {
-      if (!disposed && !rafId) rafId = requestAnimationFrame(rafLoop);
-    }
-    const measure = () => {
-      const servicesEl = servicesRef.current;
-      const s = storySectionRef.current;
-      const vh = window.innerHeight;
-      const servicesTop = servicesEl ? servicesEl.getBoundingClientRect().top + window.scrollY : 0;
-      const storyTop = s ? s.getBoundingClientRect().top + window.scrollY : servicesTop + vh * 3;
-      // Hero fades out via its own decoupled opacity - story can now safely
-      // rise AFTER servicesTop (heading area covered by the black band) without
-      // any silver-taxi bleed risk.
-      const opacity = clamp((window.scrollY - (servicesTop + vh * 0.55)) / (vh * 0.35), 0, 1);
-      // Start scrubbing once the heading's black band has scrolled up off the
-      // top (the cards are on screen and enough of the frame is visible).
-      const appear = servicesTop + vh * 0.4;
-      // Reaches its last frame just ABOVE the story section's taxi-sign photo.
-      const finish = storyTop;
-      const progress = clamp((window.scrollY - appear) / Math.max(finish - appear, 1), 0, 1);
-      return { progress, opacity };
-    };
-
-    const update = () => {
-      const m = measure();
-      targetProgress = m.progress;
-      targetOpacity = m.opacity;
-      requestRender();
-    };
-
-    const rafLoop = (timestamp: number) => {
-      rafId = 0;
-      const delta = Math.min((timestamp - lastTimestamp) / 1000 || 1 / 60, 0.05);
-      lastTimestamp = timestamp;
-      currentProgress += (targetProgress - currentProgress) * (1 - Math.exp(-8 * delta));
-      // Opacity is NOT lerped - the measure() ramp already gives a smooth
-      // linear fade; lerping on top just adds lag that lets the silver hero
-      // bleed through at fast scroll speeds.
-      currentOpacity = targetOpacity;
-      if (animateFrames && currentOpacity > 0.01) {
-        const idx = Math.min(
-          STORY_FRAME_COUNT - 1,
-          Math.max(0, Math.round(currentProgress * (STORY_FRAME_COUNT - 1))),
-        );
-        if (idx !== lastFrame) {
-          const exact = sequence.exact(idx);
-          const frame = exact ?? sequence.nearest(idx);
-          if (frame) {
-            drawCover(canvas, frame);
-            // A fallback must not mark the requested frame as painted: onReady
-            // must replace it when the exact frame finishes decoding.
-            lastFrame = exact ? idx : -1;
-          }
-        }
-      }
-      layer.style.opacity = String(currentOpacity);
-      if (Math.abs(targetProgress - currentProgress) > 0.0001) requestRender();
-    };
-
-    const onScroll = () => {
-      update();
-      if (animateFrames && triggerEl.getBoundingClientRect().top <= window.innerHeight * 0.65) sequence.start();
-    };
-    const onResize = () => { lastFrame = -1; onScroll(); };
-
-    // Keep the first swipe's bandwidth for the hero. Warm the city sequence
-    // as the services section approaches, including on restored scrolls.
-    onScroll();
-    currentProgress = targetProgress;
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onResize);
-
-    return () => {
-      disposed = true;
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onResize);
-      if (rafId) cancelAnimationFrame(rafId);
-      sequence.destroy();
-    };
-  }, [phoneViewport]);
-
-  // ─── Third image-sequence - the "second video". Softly crossfades IN over
-  // the story clip around the reviews section and scrubs through to the CTA,
-  // where it holds its last frame. ───
-  const CTA_FRAME_COUNT = 120;
-  const ctaFramePath = (n: number) =>
-    `${import.meta.env.BASE_URL}scroll-transfer-plates-20261026/frame_${String(n).padStart(3, "0")}.webp`;
-
-  useEffect(() => {
-    const canvas = ctaImgRef.current;
-    const layer = ctaLayerRef.current;
-    const sectionEl = ctaSectionRef.current;
-    if (!canvas || !layer || !sectionEl) return;
-    const animateFrames = phoneViewport && !prefersLessMedia();
-
-    const clamp = (v: number, a: number, b: number) => Math.min(Math.max(v, a), b);
-
-    const sequence = createFrameSequence(CTA_FRAME_COUNT, ctaFramePath, { onReady: () => requestRender() });
-
-    let targetProgress = 0;
-    let currentProgress = 0;
-    let targetOpacity = 0;
-    let currentOpacity = 0;
-    let lastFrame = -1;
-    let rafId = 0;
-    let lastTimestamp = 0;
-    let disposed = false;
-    function requestRender() {
-      if (!disposed && !rafId) rafId = requestAnimationFrame(rafLoop);
-    }
-    let started = false;
-
-
-    const measure = () => {
-      const s = storySectionRef.current;
-      const faqEl = document.getElementById("faq");
-      const vh = window.innerHeight;
-      const storyTop = s ? s.getBoundingClientRect().top + window.scrollY : 0;
-      const faqRect = faqEl ? faqEl.getBoundingClientRect() : null;
-      const faqTop = faqRect ? faqRect.top + window.scrollY : storyTop + vh * 4;
-      // The last clip takes over right BELOW the story section's taxi-sign photo.
-      // Start the fade early enough that it is fully opaque BEFORE the photo
-      // bottom - while the photo still covers the background - so the story clip
-      // is completely replaced; directly below the photo only this clip shows.
-      const appear = storyTop + vh * 0.1;
-      const finish = Math.max(faqTop + vh * 0.8, appear + vh);
-      const progress = clamp((window.scrollY - appear) / Math.max(finish - appear, 1), 0, 1);
-      // Fade in slowly over half a viewport - prevents flicker when scrolling up fast.
-      const fadeIn = clamp((window.scrollY - appear) / (vh * 0.5), 0, 1);
-      const fadeOut = clamp(1 - (window.scrollY - finish) / (vh * 0.5), 0, 1);
-      const opacity = Math.min(fadeIn, fadeOut);
-      return { progress, opacity };
-    };
-
-    const update = () => {
-      const m = measure();
-      targetProgress = m.progress;
-      targetOpacity = m.opacity;
-      requestRender();
-    };
-
-    const rafLoop = (timestamp: number) => {
-      rafId = 0;
-      const delta = Math.min((timestamp - lastTimestamp) / 1000 || 1 / 60, 0.05);
-      lastTimestamp = timestamp;
-      currentProgress += (targetProgress - currentProgress) * (1 - Math.exp(-8 * delta));
-      // Opacity is NOT lerped - the measure() ramp is the smooth transition.
-      currentOpacity = targetOpacity;
-      if (animateFrames && currentOpacity > 0.01) {
-        const idx = Math.min(
-          CTA_FRAME_COUNT - 1,
-          Math.max(0, Math.round(currentProgress * (CTA_FRAME_COUNT - 1))),
-        );
-        if (idx !== lastFrame) {
-          const exact = sequence.exact(idx);
-          const frame = exact ?? sequence.nearest(idx);
-          if (frame) {
-            drawCover(canvas, frame);
-            // A fallback must not mark the requested frame as painted: onReady
-            // must replace it when the exact frame finishes decoding.
-            lastFrame = exact ? idx : -1;
-          }
-        }
-      }
-      layer.style.opacity = String(currentOpacity);
-      if (Math.abs(targetProgress - currentProgress) > 0.0001) requestRender();
-    };
-
-    const onScroll = () => update();
-    const onResize = () => { lastFrame = -1; update(); };
-
-    const startLoop = () => {
-      if (started) return;
-      started = true;
-      update();
-      currentProgress = targetProgress;
-      window.addEventListener("scroll", onScroll, { passive: true });
-      window.addEventListener("resize", onResize);
-      if (Math.abs(targetProgress - currentProgress) > 0.0001) requestRender();
-    };
-
-    // This background starts at the story section, well before the CTA form.
-    // Warm it relative to that actual entrance, including restored scroll positions.
-    startLoop();
-
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      observer.disconnect();
-      if (animateFrames) sequence.start();
-    }, { rootMargin: '150% 0px' });
-    observer.observe(storySectionRef.current ?? sectionEl);
-
-    return () => {
-      disposed = true;
-      observer.disconnect();
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onResize);
-      if (rafId) cancelAnimationFrame(rafId);
-      sequence.destroy();
-    };
-  }, [phoneViewport]);
+    const hero = imgRef.current;
+    const poster = sharpOverlayRef.current;
+    const city = storyImgRef.current;
+    const transfer = ctaImgRef.current;
+    const services = servicesRef.current;
+    const story = storySectionRef.current;
+    const faq = document.getElementById("faq");
+    if (!hero || !poster || !city || !transfer || !services || !story || !faq) return;
+    return mountScrollScenes({ hero, poster, city, transfer, services, story, faq });
+  }, []);
 
   return (
     <Layout>
       <div>
         {/* ─── FIXED IMAGE-SEQUENCE BACKGROUND - spans Hero + Services ─── */}
-        <div ref={heroLayerRef} className="fixed top-0 left-0 w-full h-screen overflow-hidden pointer-events-none" style={{ height: "100lvh", zIndex: 1, backgroundColor: "#0b0a08" }}>
+        <div className="fixed top-0 left-0 w-full h-screen overflow-hidden pointer-events-none" style={{ height: "100lvh", zIndex: 1, backgroundColor: "#0b0a08" }}>
           {/* Mobil: scroll-gesteuerte Bildsequenz auf Canvas */}
           <canvas
             ref={imgRef}
@@ -726,7 +380,6 @@ export default function Home() {
 
         {/* ─── CITY RIDE SCROLL BACKGROUND ─── */}
         <div
-          ref={storyLayerRef}
           className="fixed top-0 left-0 w-full h-screen overflow-hidden pointer-events-none"
           style={{ height: "100lvh", zIndex: 1, opacity: 0, backgroundColor: "#100f12" }}
         >
@@ -745,7 +398,6 @@ export default function Home() {
 
         {/* ─── CTA/AIRPORT BACKGROUND ─── */}
         <div
-          ref={ctaLayerRef}
           className="fixed top-0 left-0 w-full h-screen overflow-hidden pointer-events-none"
           style={{ height: "100lvh", zIndex: 1, opacity: 0, backgroundColor: "#100a0a" }}
         >
@@ -1014,7 +666,7 @@ export default function Home() {
         </section>
 
         {/* ─── CTA / KONTAKT ─── */}
-        <section id="kontakt" ref={ctaSectionRef} className="py-20 sm:py-28 relative overflow-hidden" style={{ zIndex: 2 }}>
+        <section id="kontakt" className="py-20 sm:py-28 relative overflow-hidden" style={{ zIndex: 2 }}>
           <div className="absolute inset-0 opacity-[0.035]">
             <div className="w-full h-full" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, rgba(255,193,7,0.4) 1px, transparent 0)", backgroundSize: "32px 32px" }} />
           </div>

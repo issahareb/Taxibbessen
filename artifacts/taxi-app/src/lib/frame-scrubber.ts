@@ -1,28 +1,13 @@
 /**
- * Canvas-based scroll scrubber for image sequences.
- *
- * Why not <img src={...}> per scroll frame: assigning `src` on a visible image
- * makes the browser re-attach, decode and repaint the element on the main
- * thread. At scroll speed that stutters badly. Here each frame is decoded
- * once into an ImageBitmap (off the main thread) and painted with a single
- * drawImage call, which costs almost nothing per frame.
- *
- * Only a window of frames around the current playback position stays
- * decoded. Unlike a plain <img>, an ImageBitmap is not something the browser
- * can quietly discard and redecode under memory pressure - it stays fully
- * resident until explicitly closed. A 600x1067 frame decodes to roughly
- * 2.5MB of pixel data, so keeping all ~120 frames of three sequences
- * resident at once approaches a gigabyte and reliably crashes the tab on
- * iOS Safari ("A Problem Repeatedly Occurred"). Bounding the window to a
- * couple dozen frames per sequence keeps memory in the tens of megabytes
- * while scrubbing stays just as smooth near the playhead; frames that
- * scroll back into range are cheap to redecode because the browser's HTTP
- * cache still has them.
+ * Keep compressed sheets for reversal but only a bounded window of decoded
+ * pixels. The three portrait clips would otherwise occupy hundreds of MB
+ * on iOS, where an ImageBitmap stays resident until explicitly closed.
  */
-
 export interface FrameSequence {
-  /** Start downloading. Safe to call repeatedly; only the first call counts. */
-  start(): void;
+  /** Begin at the requested position, including after scroll restoration. */
+  start(index?: number): void;
+  /** Release decoded pixels when a scene goes off screen. */
+  suspend(): void;
   /** Expand an optional startup buffer once the foreground has painted. */
   finishWarmup(): void;
   /** Exact decoded frame; holds the current canvas while this frame loads. */
@@ -33,8 +18,12 @@ export interface FrameSequence {
 }
 
 interface Options {
+  /** Preload compressed sheets ahead of the decode window. */
+  prefetchDistance?: number;
   /** Parallel downloads. Kept low so a sequence never floods the connection. */
   concurrency?: number;
+  /** Allow a lower-priority alternative when this source fails. */
+  onError?: () => void;
   /** Wake the renderer when a requested frame finishes decoding. */
   onReady?: () => void;
   /** Frames kept decoded on each side of the current playback position. */
@@ -56,14 +45,20 @@ export function createFrameSequence(
   pathFor: (frame: number) => string,
   {
     concurrency = 4,
+    prefetchDistance = 0,
     windowRadius = 12,
     warmupRadius = windowRadius,
     prioritizeCurrentAfterWarmup = false,
     onReady,
+    onError,
   }: Options = {},
 ): FrameSequence {
   const decoded = new Map<number, Frame>();
   const pending = new Set<number>();
+  const downloads = new Map<number, Promise<Blob>>();
+  const abort = new AbortController();
+  let direction = 1;
+  let downloading = 0;
   const queue: number[] = [];
   let disposed = false;
   let started = false;
@@ -74,6 +69,25 @@ export function createFrameSequence(
 
   const canUseBitmap = typeof createImageBitmap === "function";
 
+  function download(index: number, priority: RequestPriority) {
+    const cached = downloads.get(index);
+    if (cached) return cached;
+    downloading++;
+    const job = fetch(pathFor(index + 1), { priority, signal: abort.signal }).then(response => {
+      if (!response.ok) throw new Error("Missing scroll image");
+      return response.blob();
+    }).finally(() => { downloading--; });
+    if (prefetchDistance) {
+      downloads.set(index, job);
+      job.catch(() => downloads.delete(index));
+    }
+    return job;
+  }
+
+  function inWindow(index: number) {
+    return started && !disposed && Math.abs(index - currentCenter) <= windowRadius;
+  }
+
   async function decodeOne(index: number): Promise<void> {
     pending.add(index);
     const url = pathFor(index + 1);
@@ -83,10 +97,8 @@ export function createFrameSequence(
     try {
       let frame: Frame;
       if (canUseBitmap) {
-        const response = await fetch(url, { priority });
-        if (!response.ok) throw new Error(`failed to load ${url}`);
-        const blob = await response.blob();
-        if (disposed) return;
+        const blob = await download(index, priority);
+        if (!inWindow(index)) return;
         frame = await createImageBitmap(blob);
       } else {
         frame = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -98,14 +110,14 @@ export function createFrameSequence(
           img.src = url;
         });
       }
-      if (disposed || Math.abs(index - currentCenter) > windowRadius) {
+      if (!inWindow(index)) {
         closeFrame(frame);
         return;
       }
       decoded.set(index, frame);
       onReady?.();
     } catch {
-      // Left undecoded; the next reconcile re-queues it if still in window.
+      if (inWindow(index)) onError?.();
     } finally {
       pending.delete(index);
     }
@@ -134,6 +146,7 @@ export function createFrameSequence(
 
   function reconcile(center: number): void {
     const clamped = Math.min(count - 1, Math.max(0, center));
+    if (clamped !== currentCenter) direction = Math.sign(clamped - currentCenter);
     currentCenter = clamped;
 
     for (const [index, frame] of decoded) {
@@ -155,20 +168,34 @@ export function createFrameSequence(
 
     queue.length = 0;
     for (let d = 0; d <= preloadRadius; d++) {
-      const low = clamped - d;
-      const high = clamped + d;
-      if (low >= 0 && !decoded.has(low) && !pending.has(low)) queue.push(low);
-      if (d > 0 && high < count && !decoded.has(high) && !pending.has(high)) queue.push(high);
+      const ahead = clamped + d * direction;
+      const behind = clamped - d * direction;
+      if (ahead >= 0 && ahead < count) queue.push(ahead);
+      if (d > 0 && behind >= 0 && behind < count) queue.push(behind);
     }
     pump();
+    if (canUseBitmap && warmedUp) {
+      for (let d = windowRadius + 1; d <= prefetchDistance && downloading < concurrency; d++) {
+        const index = clamped + direction * d;
+        if (index >= 0 && index < count) void download(index, "low");
+      }
+    }
+  }
+
+  function suspend() {
+    started = false;
+    queue.length = 0;
+    for (const frame of decoded.values()) closeFrame(frame);
+    decoded.clear();
   }
 
   return {
-    start() {
-      if (started || prefersLessMedia()) return;
+    start(index = 0) {
+      if (disposed || started || prefersLessMedia()) return;
       started = true;
-      reconcile(0);
+      reconcile(index);
     },
+    suspend,
     finishWarmup() {
       if (disposed || warmedUp) return;
       warmedUp = true;
@@ -197,9 +224,9 @@ export function createFrameSequence(
     },
     destroy() {
       disposed = true;
-      queue.length = 0;
-      for (const frame of decoded.values()) closeFrame(frame);
-      decoded.clear();
+      suspend();
+      abort.abort();
+      downloads.clear();
     },
   };
 }
@@ -213,12 +240,19 @@ export function createFrameSequence(
 export function drawCover(
   canvas: HTMLCanvasElement,
   source: ImageBitmap | HTMLImageElement,
+  tile = 0,
+  columns = 1,
+  rows = 1,
 ): void {
   const cssWidth = canvas.clientWidth;
   const cssHeight = canvas.clientHeight;
   if (cssWidth === 0 || cssHeight === 0) return;
 
-  const ratio = Math.min(window.devicePixelRatio || 1, 2);
+  const width = ("naturalWidth" in source ? source.naturalWidth : source.width) / columns;
+  const height = ("naturalHeight" in source ? source.naturalHeight : source.height) / rows;
+  if (!width || !height) return;
+  // Keep the backing store stable between preview and full-size tiles.
+  const ratio = Math.min(window.devicePixelRatio || 1, 2, 540 / cssWidth, 960 / cssHeight);
   const targetWidth = Math.round(cssWidth * ratio);
   const targetHeight = Math.round(cssHeight * ratio);
   if (canvas.width !== targetWidth || canvas.height !== targetHeight) {
@@ -229,19 +263,14 @@ export function drawCover(
   const context = canvas.getContext("2d", { alpha: false });
   if (!context) return;
 
-  const sourceWidth = "naturalWidth" in source ? source.naturalWidth : source.width;
-  const sourceHeight = "naturalHeight" in source ? source.naturalHeight : source.height;
-  if (!sourceWidth || !sourceHeight) return;
-
-  const scale = Math.max(targetWidth / sourceWidth, targetHeight / sourceHeight);
-  const drawWidth = sourceWidth * scale;
-  const drawHeight = sourceHeight * scale;
+  const scale = Math.max(targetWidth / width, targetHeight / height);
+  const cropWidth = targetWidth / scale;
+  const cropHeight = targetHeight / scale;
   context.drawImage(
     source,
-    (targetWidth - drawWidth) / 2,
-    (targetHeight - drawHeight) / 2,
-    drawWidth,
-    drawHeight,
+    (tile % columns) * width + (width - cropWidth) / 2,
+    Math.floor(tile / columns) * height + (height - cropHeight) / 2,
+    cropWidth, cropHeight, 0, 0, targetWidth, targetHeight,
   );
 }
 

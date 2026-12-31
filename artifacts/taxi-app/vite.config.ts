@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
+import { scrollSheets } from "./scripts/scroll-sheets.mjs";
 import { mediaPerformancePlugin } from "./scripts/media-performance-plugin.mjs";
 import { localeContentPlugin } from "./scripts/locale-content-plugin.mjs";
 
@@ -28,6 +29,7 @@ export default defineConfig({
   plugins: [
     localeContentPlugin(),
     mediaPerformancePlugin(),
+    scrollSheets(),
     react(),
     tailwindcss(),
     runtimeErrorOverlay(),

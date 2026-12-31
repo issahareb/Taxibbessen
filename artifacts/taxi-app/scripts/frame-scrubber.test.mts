@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { createFrameSequence } from "../src/lib/frame-scrubber";
+import { sceneFrame } from "../src/lib/scroll-scenes";
 
 const originalFetch = globalThis.fetch;
 const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
@@ -84,6 +85,55 @@ test("the hero prioritizes the current frame after scrolling starts", async () =
     url: "/frame-62.jpg", priority: "low",
   });
   sequence.destroy();
+});
+
+test("all scene positions select the matching tile, including the final partial sheet", () => {
+  for (const count of [91, 120]) {
+    for (let frame = 0; frame < count; frame++) {
+      const { sheet, tile, preview } = sceneFrame(frame / (count - 1), count);
+      assert.equal(sheet * 6 + tile, frame);
+      assert.equal(preview, Math.floor(frame / 2));
+      assert.ok(tile >= 0 && tile < 6);
+    }
+    assert.deepEqual(sceneFrame(-0.2, count), sceneFrame(0, count));
+    assert.deepEqual(sceneFrame(1.2, count), sceneFrame(1, count));
+  }
+});
+
+test("restoring and reversing a scene reuses compressed sheets and releases offscreen pixels", async () => {
+  requests = [];
+  let live = 0;
+  const previous = globalThis.createImageBitmap;
+  Object.defineProperty(globalThis, "createImageBitmap", { configurable: true, value: async () => {
+    live++;
+    return { close() { live--; } };
+  } });
+  const sequence = createFrameSequence(20, n => "/sheet-" + n, {
+    windowRadius: 1, warmupRadius: 0, prefetchDistance: 3, concurrency: 2,
+  });
+  try {
+    sequence.start(10);
+    await settle();
+    assert.deepEqual(requests.map(r => r.url), ["/sheet-11"]);
+    sequence.finishWarmup();
+    for (const frame of [10, 11, 12, 14, 11, 10]) {
+      sequence.exact(frame);
+      await settle();
+      assert.ok(sequence.exact(frame));
+      assert.ok(live <= 3);
+    }
+    sequence.suspend();
+    assert.equal(live, 0);
+    assert.equal(sequence.exact(10), null);
+    sequence.start(10);
+    await settle();
+    assert.ok(sequence.exact(10));
+    assert.equal(requests.filter(r => r.url === "/sheet-11").length, 1);
+  } finally {
+    sequence.destroy();
+    Object.defineProperty(globalThis, "createImageBitmap", { configurable: true, value: previous });
+  }
+  assert.equal(live, 0);
 });
 
 test("reduced motion still avoids every frame request", async () => {
